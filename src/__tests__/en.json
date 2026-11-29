@@ -584,6 +584,8 @@
       "lessonTitle": "Lesson title",
       "removeSection": "Remove module",
       "removeLesson": "Remove lesson",
+      "moveToModule": "Move to module",
+      "moveFailed": "Could not move the lesson. Try again.",
       "removeFile": "Remove file",
       "moveUp": "Move up",
       "moveDown": "Move down",

@@ -37,6 +37,7 @@ import {
   deleteLesson,
   deleteLessonMedia,
   deleteSection,
+  moveLesson,
   reorderLessons,
   reorderSections,
   setPreviewBoundary,
@@ -1181,7 +1182,15 @@ function LessonRow({
   isFree,
   isLastFree,
   onSetBoundary,
+  modules,
 }: {
+  /**
+   * Every module of the course with its lessons' ids, so a lesson can be moved
+   * to another one without dragging (T-446: reorganising a live course should
+   * not mean uploading its videos again). Moving is also the single-pointer
+   * alternative to dragging a lesson between modules.
+   */
+  modules?: Array<{ id: string; title: string; lessonIds: string[] }>;
   lesson: CourseLesson;
   /** The section this lesson sits in. Not on the lesson payload. */
   sectionId: string;
@@ -2251,6 +2260,30 @@ function LessonRow({
               </>
             ) : (
               <>
+                {modules && modules.length > 1 && (
+                  <label className="mr-auto flex items-center gap-2 text-[13px]" style={{ color: "var(--text-color, #18181b)" }}>
+                    <span>{t("moveToModule")}</span>
+                    <select
+                      value={sectionId}
+                      disabled={busy}
+                      aria-label={t("moveToModule")}
+                      onChange={(e) => {
+                        const target = modules.find((m) => m.id === e.target.value);
+                        if (!target || target.id === sectionId) return;
+                        void run(async () => {
+                          await moveLesson(lesson.id, target.id, [...target.lessonIds, lesson.id]);
+                          setOpen(false);
+                          await onChanged();
+                        });
+                      }}
+                      className="h-11 rounded-lg bg-zinc-100 px-3 text-[13.5px] font-medium text-zinc-800 cursor-pointer border-0"
+                    >
+                      {modules.map((m) => (
+                        <option key={m.id} value={m.id}>{m.title}</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
                 <ModalButton onClick={() => setOpen(false)}>{t("close")}</ModalButton>
                 <ModalButton
                   tone="danger"
@@ -3607,6 +3640,7 @@ export function CourseBuilder({
                     isFree={previewDrag.isFree(lesson.id)}
                     isLastFree={lesson.id === previewDrag.effectiveId}
                     onSetBoundary={applyBoundary}
+                    modules={sections.map((m) => ({ id: m.id, title: m.title, lessonIds: m.lessons.map((l) => l.id) }))}
                   />
                   {lesson.id === previewDrag.effectiveId && (
                     <PreviewBoundaryLine
