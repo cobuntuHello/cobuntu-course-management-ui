@@ -107,6 +107,19 @@ export function reorderLessons(sectionId: string, lessonIds: string[]) {
 }
 
 /**
+ * Move a lesson to another module (T-446), or to a new place in its own.
+ * `lessonIds` is the TARGET module's whole new order with the lesson in it,
+ * the same whole-list contract as reorderLessons. Its video, quiz and progress
+ * travel with it: nothing is uploaded again.
+ */
+export function moveLesson(lessonId: string, sectionId: string, lessonIds: string[]) {
+  return apiClient<void>(`/api/courses/lessons/${encodeURIComponent(lessonId)}/move`, {
+    method: "PUT",
+    body: JSON.stringify({ sectionId, lessonIds }),
+  });
+}
+
+/**
  * Where the free preview ends.
  *
  * `lastFreeLessonId` is the last step somebody can reach without the course;
