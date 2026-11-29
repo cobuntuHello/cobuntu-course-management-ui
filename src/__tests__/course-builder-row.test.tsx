@@ -18,6 +18,7 @@ const createSection = vi.fn(async (_productId: string, _draft: { title: string }
 const createLesson = vi.fn(async (_sectionId: string, _draft: { title: string }) => ({ id: "lesson-new" }));
 const updateLesson = vi.fn(async (_lessonId: string, _patch: { title?: string }) => ({}));
 const deleteLesson = vi.fn(async (_lessonId: string) => undefined);
+const moveLesson = vi.fn(async (_lessonId: string, _sectionId: string, _lessonIds: string[]) => undefined);
 const setPreviewBoundary = vi.fn(async (_productId: string, _lastFreeLessonId: string | null) => ({ freeCount: 1 }));
 const getCourseContentClient = vi.fn(async (_tag: string, _productId: string) => [] as CourseSection[]);
 
@@ -33,6 +34,7 @@ vi.mock("../lib/api-learning-authoring", () => ({
   deleteLessonMedia: vi.fn(),
   reorderSections: vi.fn(),
   reorderLessons: vi.fn(),
+  moveLesson: (...a: Parameters<typeof moveLesson>) => moveLesson(...a),
   setPreviewBoundary: (...a: Parameters<typeof setPreviewBoundary>) => setPreviewBoundary(...a),
   linkLessonVideo: vi.fn(),
 }));
@@ -395,5 +397,28 @@ describe("adding a quiz", () => {
     await screen.findByRole("dialog");
     expect(sheet().getByRole("button", { name: "Remove quiz" })).toBeTruthy();
     expect(sheet().queryByRole("button", { name: "Save" })).toBeNull();
+  });
+});
+
+describe("a lesson can move to another module (T-446)", () => {
+  const two = () => [
+    section([lesson()]),
+    { id: "sec-2", title: "Module two", description: null, order: 1, lessons: [lesson({ id: "lesson-2", title: "Glazing" })] } as CourseSection,
+  ];
+
+  it("offers the modules in the lesson's dialog and writes the target's whole new order", async () => {
+    await mount(two());
+    fireEvent.click(screen.getAllByRole("button", { name: "Edit lesson" })[0]!);
+    const select = (await screen.findByRole("combobox", { name: "Move to module" })) as HTMLSelectElement;
+    expect(select.value).toBe("sec-1");
+    fireEvent.change(select, { target: { value: "sec-2" } });
+    await waitFor(() => expect(moveLesson).toHaveBeenCalledWith("lesson-1", "sec-2", ["lesson-2", "lesson-1"]));
+  });
+
+  it("offers no move in a course with one module", async () => {
+    await mount([section([lesson()])]);
+    fireEvent.click(screen.getByRole("button", { name: "Edit lesson" }));
+    await screen.findByRole("button", { name: "Remove lesson" });
+    expect(screen.queryByRole("combobox", { name: "Move to module" })).toBeNull();
   });
 });
