@@ -686,6 +686,7 @@
       "addVideoUploadTitle": "Upload a video file",
       "addVideoOr": "or",
       "dragSection": "Drag to reorder this module",
+      "dropIntoModule": "Drop it here to move it into this module",
       "runtimeMinutes": "{minutes} min",
       "runtimeHours": "{hours}h",
       "runtimeHoursMinutes": "{hours}h {minutes}m",
