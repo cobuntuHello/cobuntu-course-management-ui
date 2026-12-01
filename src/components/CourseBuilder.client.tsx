@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { ModalSheet, SheetFooterButtons } from "./ModalSheet";
 import { readYoutubeDuration } from "../lib/youtube-media";
 import { AlertCircle, Unlock, Captions, Check, ChevronDown, ChevronRight, ChevronUp, CircleHelp, Eye, FileText, FileX2, Film, Gauge, GripVertical, Loader2, Lock, Paperclip, Trash2, Upload } from "lucide-react";
@@ -35,7 +35,8 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { AddCard, BuilderModal, ChoiceCard, ConfirmModal, ModalButton, ModalFooter } from "./BuilderModal.client";
 import { MarkdownEditor } from "@cobuntu/product-management-ui";
-import { richTextToPlain } from "@cobuntu/management-ui-shared";
+import { richTextToPlain, Select } from "@cobuntu/management-ui-shared";
+import type { SelectOption } from "@cobuntu/management-ui-shared";
 import { markdownIsEmpty } from "../lib/markdownIsEmpty";
 import { isVideoFile } from "../lib/isVideoFile";
 import type { CourseLesson, CourseLessonMedia, CourseSection } from "../lib/api-learning";
@@ -1271,6 +1272,72 @@ function DescriptionField({
 }
 
 /**
+ * The languages a caption file can be marked as, as BCP 47 codes.
+ *
+ * Captions used to be tagged through window.prompt, where the author typed a
+ * code. A browser dialog is off the table here (it cannot be styled, it blocks
+ * the page, and some in-app browsers drop it entirely, which silently skipped
+ * the upload), so the choice is a picker. English first because it is the
+ * default; the rest are the interface languages the apps ship, which is where
+ * an author's teaching language most likely is.
+ */
+export const CAPTION_LANGUAGES = [
+  "en", "pt-PT", "pt-BR", "es", "fr", "de", "it", "nl", "ca", "cs", "da", "el",
+  "fi", "hu", "ja", "ko", "no", "pl", "ro", "ru", "sv", "tr", "uk", "zh",
+] as const;
+
+/**
+ * The picker's options, named in the AUTHOR's language by Intl.DisplayNames.
+ *
+ * The names come from the browser rather than from the message catalogue, so
+ * every locale the apps ship reads them in its own language without 24 new
+ * keys. A runtime without DisplayNames shows the code, which is what the old
+ * prompt asked for anyway. English stays first (the default); the rest sort by
+ * their localized name so type-ahead finds them.
+ */
+export function captionLanguageOptions(locale: string): SelectOption[] {
+  let names: Intl.DisplayNames | null = null;
+  /* Only handed on to the case and sort helpers once Intl has accepted it: a
+     malformed tag throws a RangeError from those too. */
+  let safeLocale: string | undefined;
+  try {
+    names = new Intl.DisplayNames([locale], { type: "language" });
+    safeLocale = locale;
+  } catch {
+    names = null;
+  }
+  const label = (code: string) => {
+    let name: string | undefined;
+    try {
+      name = names?.of(code);
+    } catch {
+      name = undefined;
+    }
+    if (!name || name === code) return code;
+    // Some locales name languages in lower case ("inglês"); a list item leads with a capital.
+    return name.charAt(0).toLocaleUpperCase(safeLocale) + name.slice(1);
+  };
+  const [first, ...rest] = CAPTION_LANGUAGES.map((code) => ({ value: code, label: label(code) }));
+  rest.sort((a, b) => a.label.localeCompare(b.label, safeLocale));
+  return [first!, ...rest];
+}
+
+/**
+ * The question part of `captionLanguagePrompt`.
+ *
+ * That message was written for a typed answer: "What language are these
+ * captions in? Use a short code like en or pt-PT." Over a picker the second
+ * sentence is wrong, so only the question is shown. Taken from the existing
+ * message rather than a new key because the catalogues live in the host apps,
+ * in 24 locales; every one of them ends the question with ?, ？ or the Greek ;.
+ * A message with none of those is shown whole.
+ */
+export function captionLanguageQuestion(prompt: string): string {
+  const m = prompt.match(/^[\s\S]*?[?？;؟]/);
+  return m ? m[0].trim() : prompt;
+}
+
+/**
  * One file hanging off a lesson.
  *
  * The kind is carried by an ICON rather than the word "ATTACHMENT" in caps:
@@ -1410,11 +1477,26 @@ function LessonRow({
    * the AUTHOR's interface language, which is not necessarily the language they
    * teach in. Guessing wrong puts the wrong flag in a learner's captions menu,
    * and nothing downstream can correct it.
+   *
+   * It is asked IN the sheet, not through window.prompt: picking the file only
+   * stages it, and the card under the Captions row asks for the language
+   * (English preselected, the old prompt's default) before anything uploads.
+   * Cancel there drops the file, the way dismissing the prompt used to.
    */
-  const onCaption = async (file: File) => {
+  const locale = useLocale();
+  const [pendingCaption, setPendingCaption] = useState<{ file: File; language: string } | null>(null);
+  const captionOptions = useMemo(() => captionLanguageOptions(locale), [locale]);
+  const captionQuestion = captionLanguageQuestion(t("captionLanguagePrompt"));
+
+  const onCaption = (file: File) => {
     setUploadError(null);
-    const language = window.prompt(t("captionLanguagePrompt"), "en")?.trim();
-    if (!language) return;
+    setPendingCaption({ file, language: "en" });
+  };
+
+  const uploadPendingCaption = async () => {
+    if (!pendingCaption) return;
+    const { file, language } = pendingCaption;
+    setPendingCaption(null);
     await run(async () => {
       try {
         await uploadLessonMedia(lesson.id, file, { language });
@@ -2145,6 +2227,63 @@ function LessonRow({
               />
             )}
 
+            {/*
+              * The caption file waiting for its language.
+              *
+              * Right under the row that opened the file picker, so the answer
+              * is asked where the question started. Nothing uploads until Save;
+              * Cancel drops the file.
+              */}
+            {!lesson.quizId && pendingCaption && (
+              <div
+                role="group"
+                aria-label={captionQuestion}
+                className="cb2-card flex flex-col gap-2.5 p-3.5"
+                data-testid="caption-language-card"
+              >
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span className="cb2-ico" aria-hidden="true">
+                    <Captions size={17} />
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-[14px] font-medium">{pendingCaption.file.name}</span>
+                </div>
+                <label htmlFor={`caption-language-${lesson.id}`} className="text-[13.5px] font-medium text-zinc-700">
+                  {captionQuestion}
+                </label>
+                <Select
+                  id={`caption-language-${lesson.id}`}
+                  variant="wizard"
+                  align="start"
+                  value={pendingCaption.language}
+                  options={captionOptions}
+                  onChange={(language) => setPendingCaption((p) => (p ? { ...p, language } : p))}
+                  ariaLabel={captionQuestion}
+                  disabled={busy}
+                  className="w-full"
+                  testId="caption-language"
+                />
+                <div className="flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    className="cb2-gbtn"
+                    disabled={busy}
+                    onClick={() => setPendingCaption(null)}
+                  >
+                    {t("cancelDescription")}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void uploadPendingCaption()}
+                    className="inline-flex h-11 items-center justify-center rounded-[10px] border-none px-4 text-[14px] font-semibold text-white cursor-pointer transition-opacity hover:opacity-90 disabled:cursor-default disabled:opacity-40"
+                    style={{ background: "#18181b" }}
+                  >
+                    {t("saveDescription")}
+                  </button>
+                </div>
+              </div>
+            )}
+
             {!lesson.quizId && (
               <SettingRow
                 icon={<Eye size={17} aria-hidden="true" />}
@@ -2429,14 +2568,24 @@ function LessonRow({
             ) : (
               <>
                 {modules && modules.length > 1 && (
-                  <label className="mr-auto flex items-center gap-2 text-[13px]" style={{ color: "var(--text-color, #18181b)" }}>
-                    <span>{t("moveToModule")}</span>
-                    <select
+                  /*
+                    * The shared Select, not a native <select>: the OS popup
+                    * ignores the wizard's look and on a phone opens a system
+                    * wheel over the sheet it belongs to. Its list is portalled
+                    * above the sheet's layer, so the footer cannot clip it.
+                    */
+                  <div className="mr-auto flex min-w-0 items-center gap-2 text-[13px]" style={{ color: "var(--text-color, #18181b)" }}>
+                    <label htmlFor={`move-to-module-${lesson.id}`} className="shrink-0">{t("moveToModule")}</label>
+                    <Select
+                      id={`move-to-module-${lesson.id}`}
+                      variant="wizard"
+                      align="start"
                       value={sectionId}
                       disabled={busy}
-                      aria-label={t("moveToModule")}
-                      onChange={(e) => {
-                        const target = modules.find((m) => m.id === e.target.value);
+                      ariaLabel={t("moveToModule")}
+                      options={modules.map((m) => ({ value: m.id, label: m.title }))}
+                      onChange={(value) => {
+                        const target = modules.find((m) => m.id === value);
                         if (!target || target.id === sectionId) return;
                         void run(async () => {
                           await moveLesson(lesson.id, target.id, [...target.lessonIds, lesson.id]);
@@ -2444,13 +2593,10 @@ function LessonRow({
                           await onChanged();
                         });
                       }}
-                      className="h-11 rounded-lg bg-zinc-100 px-3 text-[13.5px] font-medium text-zinc-800 cursor-pointer border-0"
-                    >
-                      {modules.map((m) => (
-                        <option key={m.id} value={m.id}>{m.title}</option>
-                      ))}
-                    </select>
-                  </label>
+                      className="min-w-0 max-w-[14rem]"
+                      testId="move-to-module"
+                    />
+                  </div>
                 )}
                 <ModalButton onClick={() => setOpen(false)}>{t("close")}</ModalButton>
                 <ModalButton

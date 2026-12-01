@@ -366,19 +366,64 @@ describe("the controls that were taken off the strip", () => {
   });
 });
 
+/* Stage a caption file and return the in-sheet card that asks its language. */
+async function pickCaption(name = "subs.vtt") {
+  fireEvent.change(fileInput("caption"), { target: { files: [new File(["x"], name, { type: "text/vtt" })] } });
+  return within(await screen.findByTestId("caption-language-card"));
+}
+
 describe("adding captions", () => {
-  it("asks for the language and sends it", async () => {
-    vi.spyOn(window, "prompt").mockReturnValue("pt");
+  /*
+   * The language used to be asked through window.prompt. A browser dialog is
+   * banned in these packages (unstyled, blocking, dropped by some in-app
+   * browsers), so the question is a card in the sheet with the shared Select.
+   */
+  it("never opens a browser dialog", async () => {
+    const prompt = vi.spyOn(window, "prompt");
     await openLesson();
-    fireEvent.change(fileInput("caption"), { target: { files: [new File(["x"], "subs.vtt", { type: "text/vtt" })] } });
-    await waitFor(() => expect(uploadLessonMedia).toHaveBeenCalled());
-    expect(uploadLessonMedia.mock.calls[0][2]).toMatchObject({ language: "pt" });
+    await pickCaption();
+    expect(prompt).not.toHaveBeenCalled();
   });
 
-  it("uploads nothing when the language prompt is dismissed", async () => {
-    vi.spyOn(window, "prompt").mockReturnValue(null);
+  it("asks in the sheet, with the file named and English preselected, and uploads nothing yet", async () => {
     await openLesson();
-    fireEvent.change(fileInput("caption"), { target: { files: [new File(["x"], "subs.vtt", { type: "text/vtt" })] } });
+    const card = await pickCaption("final-pt.vtt");
+    expect(card.getByText("final-pt.vtt")).toBeTruthy();
+    // Only the question: the catalogue's "Use a short code..." line was for typing.
+    expect(card.getByText("What language are these captions in?")).toBeTruthy();
+    expect(card.queryByText(/short code/)).toBeNull();
+    const picker = card.getByRole("combobox", { name: "What language are these captions in?" });
+    expect(picker.tagName).toBe("BUTTON");
+    expect(picker.textContent).toContain("English");
+    expect(uploadLessonMedia).not.toHaveBeenCalled();
+  });
+
+  it("sends English when saved as it is", async () => {
+    await openLesson();
+    const card = await pickCaption();
+    fireEvent.click(card.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(uploadLessonMedia).toHaveBeenCalled());
+    expect(uploadLessonMedia.mock.calls[0][0]).toBe("lesson-1");
+    expect(uploadLessonMedia.mock.calls[0][2]).toEqual({ language: "en" });
+    await waitFor(() => expect(screen.queryByTestId("caption-language-card")).toBeNull());
+  });
+
+  it("sends the language picked in the list", async () => {
+    await openLesson();
+    const card = await pickCaption();
+    fireEvent.click(card.getByRole("combobox", { name: "What language are these captions in?" }));
+    const list = await screen.findByRole("listbox", { name: "What language are these captions in?" });
+    fireEvent.click(within(list).getByRole("option", { name: "European Portuguese" }));
+    fireEvent.click(card.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(uploadLessonMedia).toHaveBeenCalled());
+    expect(uploadLessonMedia.mock.calls[0][2]).toEqual({ language: "pt-PT" });
+  });
+
+  it("uploads nothing when cancelled, and the card goes away", async () => {
+    await openLesson();
+    const card = await pickCaption();
+    fireEvent.click(card.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByTestId("caption-language-card")).toBeNull());
     await new Promise((r) => setTimeout(r, 30));
     expect(uploadLessonMedia).not.toHaveBeenCalled();
   });
@@ -430,12 +475,14 @@ describe("when an upload fails", () => {
   });
 
   it("clears the caption input so the same file can be retried", async () => {
-    vi.spyOn(window, "prompt").mockReturnValue("en");
     uploadLessonMedia.mockRejectedValueOnce(new Error("nope"));
     await openLesson();
     const input = fileInput("caption");
     fireEvent.change(input, { target: { files: [new File(["x"], "subs.vtt", { type: "text/vtt" })] } });
+    const card = within(await screen.findByTestId("caption-language-card"));
+    fireEvent.click(card.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(uploadLessonMedia).toHaveBeenCalled());
+    expect(await screen.findByText("nope")).toBeTruthy();
     /* Without the clear, choosing the SAME file again fires no change event
        and the retry after a failure is impossible. */
     expect(input.value).toBe("");

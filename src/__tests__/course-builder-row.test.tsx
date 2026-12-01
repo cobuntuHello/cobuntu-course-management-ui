@@ -409,10 +409,32 @@ describe("a lesson can move to another module (T-446)", () => {
   it("offers the modules in the lesson's dialog and writes the target's whole new order", async () => {
     await mount(two());
     fireEvent.click(screen.getAllByRole("button", { name: "Edit lesson" })[0]!);
-    const select = (await screen.findByRole("combobox", { name: "Move to module" })) as HTMLSelectElement;
-    expect(select.value).toBe("sec-1");
-    fireEvent.change(select, { target: { value: "sec-2" } });
+    const picker = await screen.findByRole("combobox", { name: "Move to module" });
+    // The shared Select (a button), not a native <select>: no OS popup over the sheet.
+    expect(picker.tagName).toBe("BUTTON");
+    expect(picker.textContent).toContain("Module one");
+    fireEvent.click(picker);
+    const list = await screen.findByRole("listbox", { name: "Move to module" });
+    expect(within(list).getByRole("option", { name: "Module one" }).getAttribute("aria-selected")).toBe("true");
+    fireEvent.click(within(list).getByRole("option", { name: "Module two" }));
     await waitFor(() => expect(moveLesson).toHaveBeenCalledWith("lesson-1", "sec-2", ["lesson-2", "lesson-1"]));
+  });
+
+  it("does nothing when the lesson's own module is picked again", async () => {
+    await mount(two());
+    fireEvent.click(screen.getAllByRole("button", { name: "Edit lesson" })[0]!);
+    fireEvent.click(await screen.findByRole("combobox", { name: "Move to module" }));
+    const list = await screen.findByRole("listbox", { name: "Move to module" });
+    fireEvent.click(within(list).getByRole("option", { name: "Module one" }));
+    await new Promise((r) => setTimeout(r, 30));
+    expect(moveLesson).not.toHaveBeenCalled();
+  });
+
+  it("leaves no native <select> anywhere in the dialog", async () => {
+    await mount(two());
+    fireEvent.click(screen.getAllByRole("button", { name: "Edit lesson" })[0]!);
+    await screen.findByRole("combobox", { name: "Move to module" });
+    expect(screen.getByRole("dialog").querySelector("select")).toBeNull();
   });
 
   it("offers no move in a course with one module", async () => {

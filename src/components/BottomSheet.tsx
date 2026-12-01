@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { useScrollLock } from "@cobuntu/management-ui-shared";
 
 /**
  * Shared shell for every mobile bottom-sheet / desktop-centered-modal in the
@@ -115,14 +116,11 @@ export function BottomSheet({ open, onClose, ariaLabel, hideGrabber, panelClassN
     return () => document.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
-  // Lock body scroll while the sheet is open so the page underneath
-  // doesn't shift on iOS Safari + Android.
-  useEffect(() => {
-    if (!open) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = prev; };
-  }, [open]);
+  // Lock page scroll while the sheet is open. The shared lock pins the body
+  // (position:fixed at the current offset), which is what actually stops iOS
+  // Safari scrolling the page under the sheet; overflow:hidden alone does not.
+  // It is also ref-counted, so a sheet over another popup unlocks correctly.
+  useScrollLock(open);
 
   // Animation variants — split by viewport. On desktop we fade only; the
   // panel never moves vertically. On mobile we slide up from the bottom
