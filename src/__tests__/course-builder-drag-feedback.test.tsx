@@ -232,15 +232,22 @@ describe("an empty module mid-drag", () => {
   });
 
   it("is a bare slot, never a key name, when the host app has no copy for it", async () => {
-    const learning = (enMessages as any).learning;
-    const { dropIntoModule: _gone, ...builder } = learning.builder;
-    await mount(
-      [courseModule("sec-a", "PROFIT", []), courseModule("sec-b", "INCOME", [lesson("b1", "Streams")])],
-      { ...enMessages, learning: { ...learning, builder } },
-    );
-    start(active("b1", "lesson"));
-    const hint = within(card("PROFIT")).getByTestId("module-drop-hint");
-    expect(hint.textContent).toBe("");
+    /*
+     * setup.ts resolves every useTranslations against this same en.json
+     * object (the provider's `messages` are not what the components read), so
+     * the key is taken out of THAT object for this test and put back after.
+     */
+    const builder = (enMessages as any).learning.builder;
+    const copy = builder.dropIntoModule;
+    delete builder.dropIntoModule;
+    try {
+      await mount([courseModule("sec-a", "PROFIT", []), courseModule("sec-b", "INCOME", [lesson("b1", "Streams")])]);
+      start(active("b1", "lesson"));
+      const hint = within(card("PROFIT")).getByTestId("module-drop-hint");
+      expect(hint.textContent).toBe("");
+    } finally {
+      builder.dropIntoModule = copy;
+    }
   });
 });
 
