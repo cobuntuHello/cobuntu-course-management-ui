@@ -538,10 +538,9 @@ export function ChoiceCard({
  * question with a 12px text link, so the two surfaces looked like different
  * products while doing identical work.
  *
- * The classes are copied from `channels/page.tsx` deliberately rather than
- * approximated: border-[1.5px] dashed zinc-300, rounded-2xl, a 36px zinc-100
- * icon tile, 13.5px semibold over 11.5px muted. Same numbers, so the two stay
- * recognisably one family.
+ * The shape (dashed card, icon tile, title, a line saying what it is for) is
+ * still that one. The numbers are now the v2 creation wizard's, so the
+ * syllabus step matches the steps around it: see the comment in the body.
  *
  * `compact` is for the ones nested inside a section, where a full card would
  * out-weigh the lessons it sits under.
@@ -558,6 +557,8 @@ export function AddCard({
   disabled,
   busy,
   compact,
+  tone = "accent",
+  className,
 }: {
   title: string;
   hint?: string;
@@ -565,36 +566,55 @@ export function AddCard({
   disabled?: boolean;
   busy?: boolean;
   compact?: boolean;
+  /**
+   * The icon tile's colour. `accent` is the community's brand washed out
+   * (modules, lessons, questions); `quiz` is the indigo every quiz wears in
+   * the outline, so "Add a quiz" carries the colour of the row it makes.
+   */
+  tone?: "accent" | "quiz";
+  className?: string;
 }) {
+  /*
+   * The v2 wizard's add card: a 2px dashed line in the warm grey, a 40px
+   * tilted-on-hover icon tile, a 15px title over a 12.5px line.
+   *
+   * Tailwind only, NOT the builder's cb2 stylesheet: this card is exported and
+   * the quiz panel uses it too, so it has to look right wherever it is
+   * mounted, including somewhere the builder's <style> is not on the page.
+   * The accent mixes are written out with color-mix for the same reason the
+   * drop zone's ring is: the brand is a CSS variable, and Tailwind cannot put
+   * an opacity on a variable it does not know.
+   */
+  const toneStyle =
+    tone === "quiz"
+      ? { background: "#e0e7ff", color: "#3730a3" }
+      : {
+          background: "color-mix(in srgb, var(--brand-color, #cc8450) 14%, #fff)",
+          color: "color-mix(in srgb, var(--brand-color, #cc8450) 78%, #000)",
+        };
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
-      /*
-       * The same lift the drop zone got: border firms up, the card rises a
-       * hair and casts a short shadow, and the icon tile darkens and grows.
-       * transition-all rather than transition-colors, because the movement is
-       * half of what makes it read as pressable.
-       */
-      className={`group flex flex-1 cursor-pointer items-center gap-3 rounded-[var(--button-radius,1rem)] border-[1.5px] border-dashed border-zinc-300 bg-white text-left transition-all duration-150 hover:border-zinc-400 hover:bg-zinc-50/60 hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-18px_rgba(60,40,30,0.55)] active:translate-y-0 disabled:cursor-default disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-none ${
-        compact ? "p-3" : "p-4"
-      }`}
+      className={`group flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-2xl border-2 border-dashed border-[#e4d8cc] bg-white text-left text-zinc-900 transition-[transform,border-color] duration-200 [transition-timing-function:cubic-bezier(.3,1.6,.5,1)] hover:-translate-y-0.5 hover:border-[var(--brand-color,#cc8450)] active:translate-y-0 disabled:cursor-default disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:border-[#e4d8cc] ${
+        compact ? "p-3.5" : "px-4 py-3.5"
+      } ${className ?? ""}`}
     >
       <span
-        className={`grid shrink-0 place-items-center rounded-[11px] bg-zinc-100 text-zinc-500 transition-all duration-150 group-hover:bg-zinc-200 group-hover:text-zinc-700 group-hover:scale-105 ${
-          compact ? "h-8 w-8" : "h-9 w-9"
-        }`}
+        className="grid h-10 w-10 shrink-0 place-items-center rounded-[13px] transition-transform duration-300 group-hover:-rotate-[9deg] group-hover:scale-110 motion-reduce:transition-none"
+        style={toneStyle}
+        aria-hidden="true"
       >
         {busy
-          ? <Loader2 size={compact ? 15 : 17} className="animate-spin" aria-hidden="true" />
-          : <Plus size={compact ? 15 : 17} strokeWidth={2} aria-hidden="true" />}
+          ? <Loader2 size={18} className="animate-spin" aria-hidden="true" />
+          : <Plus size={18} strokeWidth={1.9} aria-hidden="true" />}
       </span>
-      <span className="min-w-0">
-        <span className={`block font-semibold text-zinc-900 ${compact ? "text-[12.5px]" : "text-[13.5px]"}`}>
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <span className={`block ${compact ? "text-[14.5px] font-semibold" : "text-[15px] font-bold"}`}>
           {title}
         </span>
-        {hint && <span className="block text-[11.5px] text-zinc-500">{hint}</span>}
+        {hint && <span className="block text-[12.5px] leading-[1.4] text-zinc-500">{hint}</span>}
       </span>
     </button>
   );

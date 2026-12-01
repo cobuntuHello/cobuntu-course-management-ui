@@ -4,7 +4,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { useTranslations } from "next-intl";
 import { ModalSheet, SheetFooterButtons } from "./ModalSheet";
 import { readYoutubeDuration } from "../lib/youtube-media";
-import { AlertCircle, Unlock, Captions, Check, ChevronDown, ChevronRight, ChevronUp, Eye, FileText, FileX2, Film, Gauge, GripVertical, ListChecks, Loader2, Lock, Paperclip, Plus, Trash2, Upload } from "lucide-react";
+import { AlertCircle, Unlock, Captions, Check, ChevronDown, ChevronRight, ChevronUp, CircleHelp, Eye, FileText, FileX2, Film, Gauge, GripVertical, Loader2, Lock, Paperclip, Trash2, Upload } from "lucide-react";
 import {
   DndContext,
   KeyboardSensor,
@@ -103,6 +103,86 @@ import { useBusy, WriteFailureProvider } from "../lib/useBusy";
  * reads break ties on createdAt — which is not the order anybody chose. So a
  * move sends the entire id list.
  */
+
+/**
+ * The syllabus in the v2 creation wizard's look: cream page, white cards with
+ * a 2px line and a 4px foot, tilted icon tiles, one accent.
+ *
+ * ── Why a stylesheet and not Tailwind classes ──────────────────────────────
+ *
+ * Two reasons, both about where this renders.
+ *
+ * 1. The accent is the COMMUNITY's brand (`--brand-color`, Cobuntu copper when
+ *    none is set), and most of the drawing is that colour mixed toward white
+ *    or black: the tile wash, the dark edge under a badge, the halo round a
+ *    module a row is about to land in. Those are color-mix() expressions over
+ *    a variable, which Tailwind cannot generate from a class name.
+ *
+ * 2. Inside the wizard, the host's v2 shell restyles bare inputs and some
+ *    Tailwind shapes with !important (`.cw2-shell input:not(...)`, specificity
+ *    0,5,1, and `.cw2-shell .rounded-2xl.bg-zinc-50`). A title field styled by
+ *    utilities loses to that and comes out 14px on white instead of a 16px
+ *    bold heading on cream. So the fields here repeat their class until they
+ *    out-rank it (`.cb2-field` x6, 0,6,1), with !important to match, and the
+ *    cards avoid the utility pairs the shell targets. Outside the wizard
+ *    (the course's own content page) nothing competes and the same rules
+ *    apply as written.
+ *
+ * Every class is prefixed `cb2-` and unscoped, so a lesson's dialog, which
+ * portals out of the builder's DOM, can still use them while the builder is
+ * mounted. Motion is decoration: reduced motion turns it off.
+ */
+const CB2_CSS = `
+.cb2-card,.cb2-module,.cb2-tile{--cb2-accent:var(--brand-color,#cc8450);--cb2-edge:color-mix(in srgb,var(--cb2-accent) 78%,#000);--cb2-deep:color-mix(in srgb,var(--cb2-accent) 70%,#000);--cb2-tint:color-mix(in srgb,var(--cb2-accent) 14%,#fff);--cb2-wash:color-mix(in srgb,var(--cb2-accent) 8%,#fff);--cb2-halo:color-mix(in srgb,var(--cb2-accent) 11%,#fff)}
+.cb2-card{background:#fff;border:2px solid #efe6dd;border-bottom-width:4px;border-radius:16px;color:#18181b}
+.cb2-panel{border-radius:18px;padding:16px}
+.cb2-module{position:relative;background:#fff;border:2px solid #efe6dd;border-bottom-width:4px;border-radius:22px;padding:14px;color:#18181b;transition:border-color .15s,background-color .15s,box-shadow .15s}
+.cb2-module--target{border-color:var(--cb2-accent);background:var(--cb2-wash);box-shadow:0 0 0 4px var(--cb2-halo)}
+.cb2-head{display:flex;flex-wrap:wrap;align-items:center;column-gap:10px;row-gap:2px}
+@media (min-width:640px){.cb2-head{flex-wrap:nowrap}}
+.cb2-num{flex:none;width:30px;height:30px;border-radius:9px;background:var(--cb2-accent,var(--brand-color,#cc8450));color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 0 var(--cb2-deep,#8f5c38);transform:rotate(-6deg);font-variant-numeric:tabular-nums}
+.cb2-count{flex:none;font-size:12.5px;color:#71717a;font-variant-numeric:tabular-nums;order:9;flex-basis:100%;padding-left:30px}
+@media (min-width:640px){.cb2-count{order:0;flex-basis:auto;padding-left:0}}
+.cb2-body{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.cb2-sec{margin:0;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#8a6a52}
+.cb2-grip{color:#a1a1aa}
+.cb2-tile{display:flex;align-items:center;gap:14px;width:100%;box-sizing:border-box;background:#fff;border:2px solid #efe6dd;border-bottom-width:4px;border-radius:16px;text-align:left;color:#18181b;transition:transform .2s cubic-bezier(.3,1.6,.5,1),border-color .15s,box-shadow .15s}
+button.cb2-tile{cursor:pointer;font:inherit}
+button.cb2-tile:hover:not(:disabled){transform:translateY(-2px);border-color:var(--cb2-accent)}
+.cb2-setting{min-height:52px;padding:10px 12px 10px 16px}
+.cb2-ico{display:flex;flex:none;color:var(--cb2-deep)}
+.cb2-row{min-height:60px;gap:10px;padding:8px 10px}
+.cb2-row--lifted{border-color:var(--cb2-accent);box-shadow:0 18px 36px rgba(60,30,10,.2),0 4px 0 var(--cb2-edge);transform:scale(1.03) rotate(-1deg);cursor:grabbing}
+.cb2-row--lifted .cb2-grip{color:var(--cb2-accent)}
+.cb2-bub{display:flex;align-items:center;justify-content:center;flex:none;width:40px;height:40px;border-radius:13px;transition:transform .3s cubic-bezier(.3,1.8,.5,1)}
+.cb2-bub--sm{width:34px;height:34px;border-radius:11px}
+.cb2-tilt{transform:rotate(-6deg)}
+.cb2-tone-accent{background:color-mix(in srgb,var(--brand-color,#cc8450) 14%,#fff);color:color-mix(in srgb,var(--brand-color,#cc8450) 78%,#000)}
+.cb2-tone-quiz{background:#e0e7ff;color:#3730a3}
+.cb2-tone-free{background:#dcfce7;color:#15803d}
+.cb2-tone-muted{background:#f4f4f5;color:#71717a}
+.cb2-add{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;padding:14px;background:#fff;border:2px dashed #e4d8cc;border-radius:16px;text-align:left;color:#18181b;transition:transform .2s cubic-bezier(.3,1.6,.5,1),border-color .15s}
+.cb2-add:hover{transform:translateY(-2px);border-color:var(--brand-color,#cc8450)}
+.cb2-add:hover .cb2-bub{transform:rotate(-9deg) scale(1.1)}
+.cb2-drophint{min-height:60px;box-sizing:border-box;border-radius:16px;border:2px dashed var(--cb2-accent,var(--brand-color,#cc8450));background:color-mix(in srgb,var(--brand-color,#cc8450) 8%,#fff);display:flex;align-items:center;justify-content:center;padding:8px 14px;font-size:13px;font-weight:600;text-align:center;color:color-mix(in srgb,var(--brand-color,#cc8450) 78%,#000)}
+.cb2-cutline{flex:1;border-top:2px dashed var(--brand-color,#cc8450)}
+.cb2-cutlabel{color:color-mix(in srgb,var(--brand-color,#cc8450) 78%,#000)}
+.cb2-gbtn{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 14px;border:0;border-radius:10px;background:transparent;font:inherit;font-size:14px;font-weight:500;color:#3f3f46;cursor:pointer;transition:background-color .15s}
+.cb2-gbtn:hover:not(:disabled){background:#f4f4f5}
+.cb2-gbtn:disabled{opacity:.4;cursor:default}
+.cb2-gbtn--danger{color:#b91c1c}
+.cb2-gbtn--danger:hover:not(:disabled){background:#fdecec}
+.cb2-move{display:grid;place-items:center;width:34px;height:44px;padding:0;border:0;background:transparent;color:#3f3f46;cursor:pointer}
+.cb2-move>span{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:#f4f4f5;transition:background-color .15s}
+.cb2-move:hover:not(:disabled)>span{background:#ececee}
+.cb2-move:disabled{color:#a1a1aa;cursor:default}
+.cb2-move:disabled>span{background:transparent}
+input.cb2-field.cb2-field.cb2-field.cb2-field.cb2-field.cb2-field{box-sizing:border-box;border:2px solid #efe6dd!important;background:#fffdfb!important;color:#18181b;padding:0 12px;outline:none!important;box-shadow:none!important;transition:border-color .15s}
+input.cb2-field.cb2-field.cb2-field.cb2-field.cb2-field.cb2-field:focus{border-color:var(--brand-color,#cc8450)!important}
+input.cb2-field--module.cb2-field.cb2-field.cb2-field.cb2-field.cb2-field{height:44px;border-radius:12px!important;font-size:16px!important;font-weight:700}
+input.cb2-field--row.cb2-field.cb2-field.cb2-field.cb2-field.cb2-field{height:40px;border-radius:10px!important;font-size:15px!important;font-weight:600}
+@media (prefers-reduced-motion:reduce){.cb2-module,.cb2-tile,.cb2-add,.cb2-bub{transition:none!important}.cb2-row--lifted{transform:none}button.cb2-tile:hover,.cb2-add:hover{transform:none}}
+`;
 
 
 function move<T>(items: T[], from: number, to: number): T[] {
@@ -517,13 +597,18 @@ function DropZone({
              * button radius is not 16px the three cards in one row had three
              * different corners; on Cobuntu, at 8px, it is plainly visible.
              */
-            className={`group rounded-[var(--button-radius,1rem)] border-[1.5px] border-dashed transition-all duration-150 ${
-                compact ? "flex items-center gap-3 bg-white px-4 py-6 text-left" : "px-5 py-9 text-center"
-            } ${
-                over
-                    ? "bg-[rgba(0,0,0,0.03)]"
-                    : `border-zinc-300 hover:border-zinc-400 hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-18px_rgba(60,40,30,0.55)] active:translate-y-0 ${
-                          compact ? "hover:bg-zinc-50/60" : "bg-zinc-50/70 hover:bg-white"
+            /*
+             * The compact one is the v2 "add" card (see CB2_CSS): it sits in a
+             * row with "Add a quiz" and has to be the same object. Its own
+             * dragover state below still wins over the dashed line at rest.
+             */
+            className={`group border-dashed transition-all duration-150 ${
+                compact
+                    ? "cb2-add"
+                    : `rounded-[var(--button-radius,1rem)] border-[1.5px] px-5 py-9 text-center ${
+                          over
+                              ? "bg-[rgba(0,0,0,0.03)]"
+                              : "border-zinc-300 bg-zinc-50/70 hover:border-zinc-400 hover:-translate-y-0.5 hover:bg-white hover:shadow-[0_10px_24px_-18px_rgba(60,40,30,0.55)] active:translate-y-0"
                       }`
             } ${disabled ? "opacity-50" : "cursor-pointer"}`}
             /*
@@ -573,31 +658,29 @@ function DropZone({
             <span
                 className={
                     compact
-                        ? `grid h-11 w-11 shrink-0 place-items-center rounded-[13px] bg-zinc-100 text-zinc-500 transition-all duration-150 ${
-                              over ? "scale-110" : "group-hover:bg-zinc-200 group-hover:text-zinc-700 group-hover:scale-105"
-                          }`
+                        ? `cb2-bub cb2-tone-accent ${over ? "scale-110" : ""}`
                         : `mx-auto mb-2.5 grid h-12 w-12 place-items-center rounded-2xl bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.05)] transition-transform duration-200 ${
                               over ? "scale-110" : "group-hover:scale-105"
                           }`
                 }
                 aria-hidden="true"
             >
-                <Upload size={compact ? 18 : 19} className={compact ? undefined : "text-zinc-400"} />
+                <Upload size={compact ? 18 : 19} strokeWidth={compact ? 1.9 : 2} className={compact ? undefined : "text-zinc-400"} />
             </span>
-            <span className={compact ? "min-w-0" : undefined}>
+            <span className={compact ? "flex min-w-0 flex-col gap-0.5" : undefined}>
                 <button
                     type="button"
                     disabled={disabled}
                     onClick={(e) => { e.stopPropagation(); if (onActivate) onActivate(); else inputRef.current?.click(); }}
-                    className={`bg-transparent border-none p-0 font-semibold ${
-                        compact ? "block text-[13px] text-zinc-900" : "text-sm"
+                    className={`bg-transparent border-none p-0 ${
+                        compact ? "block text-left text-[14.5px] font-semibold text-zinc-900" : "text-sm font-semibold"
                     } ${disabled ? "" : "cursor-pointer"}`}
                     style={compact ? undefined : { color: "var(--text-color)" }}
                 >
                     {title}
                 </button>
                 {hint && (
-                    <span className={compact ? "mt-0.5 block text-[11.5px] text-zinc-500" : "mt-1 block text-xs opacity-55"}>
+                    <span className={compact ? "block text-[12.5px] leading-[1.4] text-zinc-500" : "mt-1 block text-xs opacity-55"}>
                         {hint}
                     </span>
                 )}
@@ -895,28 +978,30 @@ function SettingRow({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="group flex w-full cursor-pointer items-center gap-3 rounded-[var(--button-radius,1rem)] border-none bg-white px-4 py-3 text-left ring-1 ring-zinc-100/0 transition-all duration-150 hover:-translate-y-0.5 hover:ring-zinc-200 hover:shadow-[0_10px_22px_-16px_rgba(60,40,30,0.5)] active:translate-y-0 disabled:cursor-default disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-none"
+      /* The v2 wizard tile (see CB2_CSS), the same row every v2 step uses for
+         "there is a setting here, and it opens". */
+      className="group cb2-tile cb2-setting disabled:cursor-default disabled:opacity-50"
     >
       {done ? (
         <span
           className="grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full text-white"
-          style={{ background: "var(--brand-color, #18181b)" }}
+          style={{ background: "var(--brand-color, #cc8450)" }}
           aria-hidden="true"
         >
           <Check size={12} strokeWidth={3.5} />
         </span>
       ) : (
-        <span className="shrink-0 text-zinc-400 transition-colors group-hover:text-zinc-500">{icon}</span>
+        <span className="cb2-ico">{icon}</span>
       )}
       <span className="min-w-0 flex-1">
-        <span className={`block truncate text-[13.5px] ${done ? "font-medium text-zinc-800" : "text-zinc-500"}`}>
+        <span className={`block truncate text-[15px] font-medium ${done ? "text-zinc-900" : "text-zinc-600"}`}>
           {label}
         </span>
-        {preview && <span className="block truncate text-[12px] text-zinc-500">{preview}</span>}
+        {preview && <span className="block truncate text-[13px] text-zinc-500">{preview}</span>}
       </span>
       <ChevronRight
         size={16}
-        className="shrink-0 text-zinc-300 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-zinc-400"
+        className="shrink-0 text-zinc-400 transition-transform duration-150 group-hover:translate-x-0.5"
         aria-hidden="true"
       />
     </button>
@@ -1244,6 +1329,7 @@ function LessonRow({
   isLastFree,
   onSetBoundary,
   modules,
+  lifted,
 }: {
   /**
    * Every module of the course with its lessons' ids, so a lesson can be moved
@@ -1282,6 +1368,14 @@ function LessonRow({
    * `lesson.isPreview` so the marking follows the line while it is moving.
    */
   isFree?: boolean;
+
+  /**
+   * This row is the one in the air in the outline's drag. Comes from the
+   * builder, which already tracks the dragged lesson to lay the outline out,
+   * and is OR-ed with dnd-kit's own `isDragging` below so the lift shows
+   * whichever of the two learns about the drag first.
+   */
+  lifted?: boolean;
 
 }) {
   const t = useTranslations("learning.builder");
@@ -1563,11 +1657,13 @@ function LessonRow({
    * takes the "no video yet" branch below rather than printing "0 s".
    */
   const durationSeconds = video?.durationSeconds || null;
+  const isLifted = !!lifted || isDragging;
 
   return (
     <li
       ref={setNodeRef}
       className="list-none"
+      data-free={isFree ? "true" : undefined}
       /*
        * What the boundary drag aims at. `elementFromPoint` gives whatever tiny
        * span is under the cursor - a chip, a pill, an icon - so the row
@@ -1577,10 +1673,14 @@ function LessonRow({
       style={{
         transform: CSS.Transform.toString(transform),
         transition,
-        // Lifted above its siblings while it moves, and faded so the gap it
-        // came from stays readable as the place it will fall back into.
-        zIndex: isDragging ? 50 : undefined,
-        opacity: isDragging ? 0.6 : 1,
+        /*
+         * Above its siblings while it moves, and NOT faded. It used to drop to
+         * 60% opacity, which made the one row the author is holding look
+         * disabled, the opposite of what is happening to it. The lift is
+         * drawn by `cb2-row--lifted` on the card inside instead.
+         */
+        zIndex: isLifted ? 50 : undefined,
+        position: isLifted ? "relative" : undefined,
       }}
     >
       {/*
@@ -1615,14 +1715,13 @@ function LessonRow({
         * to carry it, and the one accent this page has is the community's own
         * brand, which is not ours to spend on a state marker.
         */}
+      {/*
+        * The v2 wizard tile: white, a 2px line with a 4px foot. The free rows
+        * no longer carry their own rail; the dashed "Free preview ends here"
+        * line under the last one is the positional signal, as drawn.
+        */}
       <div
-        /* `py-1.5` is new: the row's height used to come from the padding on
-           the full-width button that is now only the pills and the chevron. */
-        className={`group flex items-center gap-1 rounded-2xl bg-white py-1.5 pr-2 ring-1 transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[0_10px_22px_-16px_rgba(60,40,30,0.5)] active:translate-y-0 ${
-          isFree
-            ? "ring-zinc-200 shadow-[inset_3px_0_0_0_rgb(161,161,170)] hover:ring-zinc-300"
-            : "ring-zinc-100/0 hover:ring-zinc-200"
-        }`}
+        className={`group cb2-tile cb2-row ${isLifted ? "cb2-row--lifted" : ""}`}
       >
         {/*
           * `touch-none` is load-bearing: without it the browser claims the
@@ -1644,9 +1743,9 @@ function LessonRow({
            * minimum a thumb needs, on the ONE control here whose whole job
            * is to be grabbed and held.
            */
-          className="ml-1 grid h-11 w-9 shrink-0 cursor-grab touch-none place-items-center rounded-[var(--button-radius,0.5rem)] border-none bg-transparent text-zinc-400 transition-colors hover:text-zinc-500 active:cursor-grabbing sm:h-8 sm:w-6 sm:text-zinc-300"
+          className="cb2-grip grid h-11 w-6 shrink-0 cursor-grab touch-none place-items-center rounded-lg border-none bg-transparent p-0 active:cursor-grabbing"
         >
-          <GripVertical className="h-[18px] w-[18px] sm:h-[15px] sm:w-[15px]" aria-hidden="true" />
+          <GripVertical size={16} strokeWidth={2.4} aria-hidden="true" />
         </button>
 
         {/*
@@ -1682,13 +1781,13 @@ function LessonRow({
             * for a lesson that is so far just a title.
             */}
           <span
-            className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-zinc-100 text-zinc-500"
+            className={`cb2-bub cb2-bub--sm ${lesson.quizId ? "cb2-tone-quiz" : "cb2-tone-accent"}`}
             aria-hidden="true"
           >
             {/* Two kinds, because a section holds two kinds. A lesson with
-                no video yet is still a lesson - its pill says the video is
+                no video yet is still a lesson - its status says the video is
                 missing - not a third sort of thing. */}
-            {lesson.quizId ? <ListChecks size={14} /> : <Film size={14} />}
+            {lesson.quizId ? <CircleHelp size={17} strokeWidth={1.9} /> : <Film size={17} strokeWidth={1.9} />}
           </span>
 
         {/*
@@ -1733,7 +1832,7 @@ function LessonRow({
            * the module header's white-on-zinc-50 inverted. A white field on a
            * white row is not a field.
            */
-          className="min-w-0 flex-1 rounded-xl bg-zinc-50 px-3 py-2 text-[13.5px] font-semibold ring-1 ring-zinc-200 transition-shadow hover:ring-zinc-300 focus:outline-none focus:ring-2 focus:ring-zinc-300"
+          className="cb2-field cb2-field--row min-w-0 flex-1"
         />
 
         <button
@@ -1755,7 +1854,7 @@ function LessonRow({
            * it no longer has the whole row's width to be found in, so it gets
            * the height a thumb needs instead.
            */
-          className="flex h-11 shrink-0 items-center gap-2.5 rounded-[var(--button-radius,1rem)] border-none bg-transparent px-1 text-left cursor-pointer sm:h-9 sm:gap-3"
+          className="flex h-11 shrink-0 items-center gap-2.5 rounded-lg border-none bg-transparent px-1 text-left cursor-pointer"
           style={{ color: "var(--text-color)" }}
         >
           {/*
@@ -1782,22 +1881,24 @@ function LessonRow({
             * boundary line under the last one - which the chip only ever
             * repeated in words.
             */}
+          {/* Plain grey words, not a tinted pill: the v2 look keeps colour for
+              the icon tiles, so a status reads as a status and not a badge. */}
           {lesson.quizId ? null : busy ? (
-            <span className="shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold" style={{ background: "#fff4de", color: "#95681a" }}>
+            <span className="shrink-0 text-[12.5px] font-medium" style={{ color: "#95681a" }}>
               {t("uploading")}
             </span>
           ) : durationSeconds !== null ? (
-            <span className="shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold tabular-nums" style={{ background: "#eef4ff", color: "#3560bd" }}>
+            <span className="shrink-0 text-[12.5px] tabular-nums text-zinc-500">
               {durationLabel(t, durationSeconds)}
             </span>
           ) : !video ? (
-            <span className="shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold opacity-60" style={{ background: "rgba(128,128,128,0.12)" }}>
+            <span className="shrink-0 text-[12.5px] text-zinc-500">
               {t("noVideo")}
             </span>
           ) : null}
           <ChevronRight
             size={16}
-            className="shrink-0 text-zinc-300 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-zinc-400"
+            className="shrink-0 text-zinc-400 transition-transform duration-150 group-hover:translate-x-0.5"
             aria-hidden="true"
           />
         </button>
@@ -2462,28 +2563,24 @@ function PreviewPanel({
   const set = previews > 0;
 
   return (
-    <div
-      className="rounded-2xl px-4 py-3.5"
-      /* Neutral in both states. A green panel said "well done" about a
-         setting that is neither right nor wrong - some courses sell better
-         with no preview at all - and it was the loudest thing in the editor. */
-      style={set
-        ? { background: "#f6f6f5", border: "1px solid rgba(128,128,128,0.24)" }
-        : { background: "#fafaf9", border: "1px solid rgba(128,128,128,0.16)" }}
-    >
-      <div className="flex flex-wrap items-center gap-2">
+    /*
+     * A white v2 card whatever the state. Only the tilted tile changes: green
+     * with an eye while there is a preview, neutral with a lock while there is
+     * none, so "not set" does not read as an error or as an achievement.
+     */
+    <div className="cb2-card cb2-panel">
+      <div className="flex items-center gap-3">
         <span
-          className="grid h-6 w-6 shrink-0 place-items-center rounded-lg"
-          style={{ background: "rgba(128,128,128,0.12)", color: "#71717a" }}
+          className={`cb2-bub cb2-tilt ${set ? "cb2-tone-free" : "cb2-tone-muted"}`}
+          aria-hidden="true"
         >
-          {set ? <Eye size={13} aria-hidden="true" /> : <Lock size={13} aria-hidden="true" />}
+          {set ? <Eye size={18} strokeWidth={1.9} /> : <Lock size={18} strokeWidth={1.9} />}
         </span>
-        <span className="text-[13.5px] font-bold">{t("previewPanelTitle")}</span>
-        <span
-          className="rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums"
-          style={{ background: "rgba(128,128,128,0.12)", color: "#71717a" }}
-        >
-          {set ? t("previewPanelCount", { lessons: previews, runtime: durationLabel(t, seconds) }) : t("previewPanelNotSet")}
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <b className="text-[15px] font-bold">{t("previewPanelTitle")}</b>
+          <span className="text-[12.5px] tabular-nums text-zinc-500">
+            {set ? t("previewPanelCount", { lessons: previews, runtime: durationLabel(t, seconds) }) : t("previewPanelNotSet")}
+          </span>
         </span>
       </div>
 
@@ -2495,7 +2592,7 @@ function PreviewPanel({
         * the sentence is about what to do next, because "nobody can watch
         * anything before buying" is not yet true of anything.
         */}
-      <p className="m-0 mt-1.5 text-[12px] leading-relaxed opacity-65">
+      <p className="m-0 mt-2.5 text-[13.5px] leading-normal text-zinc-600">
         {set && lastFreeTitle
           ? t("previewPanelSetBody", { title: lastFreeTitle })
           : hasLessons
@@ -2510,14 +2607,15 @@ function PreviewPanel({
         * in the place where it can be acted on.
         */}
       {hasLessons && (
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className={`flex flex-wrap gap-2 ${set ? "mt-1.5" : "mt-3"}`}>
           {set ? (
             <button
               type="button"
               onClick={onRemove}
               disabled={busy}
-              className="rounded-[var(--button-radius,0.75rem)] border-none px-3 py-2 text-[12.5px] font-semibold cursor-pointer transition-opacity hover:opacity-80 disabled:opacity-40"
-              style={{ background: "rgba(128,128,128,0.12)", color: "#52525b" }}
+              /* A ghost button, pulled left by its own padding so its words
+                 line up with the sentence above, as drawn. */
+              className="cb2-gbtn -ml-3.5"
             >
               {t("removePreview")}
             </button>
@@ -2527,7 +2625,7 @@ function PreviewPanel({
                 type="button"
                 onClick={onFirstLesson}
                 disabled={busy}
-                className="rounded-[var(--button-radius,0.75rem)] border-none px-3 py-2 text-[12.5px] font-semibold cursor-pointer transition-opacity hover:opacity-90 disabled:opacity-40"
+                className="h-11 rounded-[10px] border-none px-4 text-[14px] font-semibold cursor-pointer transition-opacity hover:opacity-90 disabled:opacity-40"
                 /* The community's brand, which is the one accent this page is
                    entitled to spend, rather than a green of our own. */
                 style={{ background: "var(--primary-btn-bg, var(--brand-color))", color: "var(--primary-btn-text, var(--brand-contrast, #fff))" }}
@@ -2538,8 +2636,8 @@ function PreviewPanel({
                 type="button"
                 onClick={onFirstSection}
                 disabled={busy}
-                className="rounded-[var(--button-radius,0.75rem)] border-none px-3 py-2 text-[12.5px] font-semibold cursor-pointer transition-opacity hover:opacity-80 disabled:opacity-40"
-                style={{ background: "rgba(128,128,128,0.12)", color: "#52525b" }}
+                className="h-11 rounded-[10px] border-none px-4 text-[14px] font-semibold cursor-pointer transition-opacity hover:opacity-80 disabled:opacity-40"
+                style={{ background: "#f4f4f5", color: "#3f3f46" }}
               >
                 {t("previewFirstSection")}
               </button>
@@ -2726,9 +2824,11 @@ function PreviewBoundaryLine({
 }) {
   const t = useTranslations("learning.builder");
   return (
-    <li className="list-none px-1.5 py-1" aria-hidden="false">
-      <div className="flex items-center gap-2">
-        <span className="h-px flex-1" style={{ background: "rgba(128,128,128,0.28)" }} />
+    <li className="list-none" aria-hidden="false">
+      {/* Dashed in the accent, with the label in the accent's dark edge: the
+          v2 drawing of a boundary, a line you could cut along. */}
+      <div className="flex items-center gap-2.5">
+        <span className="cb2-cutline" />
         {/*
           * The label IS the handle. A separate grip beside it would be a
           * second thing to find on a control whose whole job is to be obvious,
@@ -2741,19 +2841,16 @@ function PreviewBoundaryLine({
           {...handleProps}
           aria-label={t("previewDragHandle")}
           title={t("previewDragHandle")}
-          className={`inline-flex shrink-0 touch-none items-center gap-1.5 rounded-[var(--button-radius,9999px)] border-none px-2.5 py-1 text-[11px] font-semibold transition-shadow ${
-            dragging ? "cursor-grabbing shadow-[0_4px_12px_-4px_rgba(60,40,30,0.45)]" : "cursor-grab"
+          /* 44px tall for a thumb, pulled in by negative margins so the line
+             itself stays as thin as drawn. */
+          className={`cb2-cutlabel -my-2.5 inline-flex h-11 shrink-0 touch-none items-center gap-1.5 rounded-full border-none bg-transparent px-1 text-[12px] font-semibold transition-shadow ${
+            dragging ? "cursor-grabbing" : "cursor-grab"
           }`}
-          /* Neutral, like the rail and the chips it belongs to. The whole
-             free-preview vocabulary used one green; the line that ENDS the
-             preview was the loudest piece of it, and it marks a boundary
-             rather than a success. */
-          style={{ background: "rgba(128,128,128,0.12)", color: "#52525b" }}
         >
-          <GripVertical size={11} aria-hidden="true" />
+          <Eye size={14} strokeWidth={2} aria-hidden="true" />
           {t("previewEndsLine")}
         </button>
-        <span className="h-px flex-1" style={{ background: "rgba(128,128,128,0.28)" }} />
+        <span className="cb2-cutline" />
       </div>
     </li>
   );
@@ -2782,9 +2879,16 @@ function PreviewBoundaryLine({
  */
 function SortableSection({
     id,
+    dropTarget,
     children,
 }: {
     id: string;
+    /**
+     * A lesson being dragged would land in this module if it were let go now.
+     * The card lights up so the destination is visible before the drop, which
+     * matters most when the module is long and the row is out of view.
+     */
+    dropTarget?: boolean;
     /** Rendered with the handle's props, so the grip sits in the header. */
     children: (bag: {
         handleProps: Record<string, unknown>;
@@ -2804,7 +2908,8 @@ function SortableSection({
     return (
         <div
             ref={setNodeRef}
-            className="group/section overflow-hidden rounded-2xl bg-zinc-50"
+            /* `group/section` is also how the tests find a module's card. */
+            className={`group/section cb2-module ${dropTarget ? "cb2-module--target" : ""}`}
             style={{
                 transform: CSS.Transform.toString(transform),
                 transition,
@@ -2840,9 +2945,12 @@ function MoveButtons({
    * one every secondary control in the app wears, so they read as buttons
    * without competing with the lesson titles.
    */
-  const tile =
-    "grid h-[26px] w-[26px] shrink-0 place-items-center rounded-lg border-none cursor-pointer transition-colors hover:brightness-95 disabled:opacity-30 disabled:cursor-default";
-  const style = { background: "rgba(128,128,128,0.12)", color: "var(--text-color)" };
+  /*
+   * v2: a 32px grey tile inside a 44px-tall button, so the target is a thumb's
+   * height while the tile stays as small as drawn. A move that cannot happen
+   * (up on the first module) loses its fill rather than greying out a filled
+   * tile, which reads as "nothing here" instead of "broken".
+   */
   return (
     <>
       <button
@@ -2850,20 +2958,18 @@ function MoveButtons({
         onClick={() => onMove(index - 1)}
         disabled={index === 0}
         aria-label={t("moveUp")}
-        className={tile}
-        style={style}
+        className="cb2-move"
       >
-        <ChevronUp size={14} aria-hidden="true" />
+        <span><ChevronUp size={15} strokeWidth={2.2} aria-hidden="true" /></span>
       </button>
       <button
         type="button"
         onClick={() => onMove(index + 1)}
         disabled={index === count - 1}
         aria-label={t("moveDown")}
-        className={tile}
-        style={style}
+        className="cb2-move"
       >
-        <ChevronDown size={14} aria-hidden="true" />
+        <span><ChevronDown size={15} strokeWidth={2.2} aria-hidden="true" /></span>
       </button>
     </>
   );
@@ -3254,6 +3360,14 @@ export function CourseBuilder({
    * looking saved.
    */
   const [layout, setLayout] = useState<OutlineLayout | null>(null);
+  /*
+   * The lesson in the air, for the drag FEEDBACK only: the lifted row, the
+   * module it would land in, the hint on a module it has emptied. Kept apart
+   * from `layout`, which outlives the drag while its write is in flight, so
+   * the feedback ends the moment the row is let go rather than a round trip
+   * later.
+   */
+  const [liftedLessonId, setLiftedLessonId] = useState<string | null>(null);
   const layoutAtStart = useRef<OutlineLayout | null>(null);
   const pendingLessonWrites = useRef(0);
   const lastOverId = useRef<UniqueIdentifier | null>(null);
@@ -3282,6 +3396,9 @@ export function CourseBuilder({
       return { ...s, lessons: ids.map((id) => lessonById.get(id)).filter((l): l is CourseLesson => !!l) };
     });
   }, [sections, layout, lessonById]);
+
+  /** The module the lifted row would land in if it were let go now. */
+  const dropTargetModuleId = liftedLessonId && layout ? moduleOf(layout, liftedLessonId) : null;
 
   /*
    * What a drag may land on, by what it is carrying.
@@ -3321,6 +3438,7 @@ export function CourseBuilder({
   const onOutlineDragStart = ({ active }: DragStartEvent) => {
     lastOverId.current = null;
     if (active.data.current?.type !== "lesson") return;
+    setLiftedLessonId(String(active.id));
     const start = layout ?? layoutOf(sections);
     layoutAtStart.current = start;
     setLayout(start);
@@ -3344,6 +3462,7 @@ export function CourseBuilder({
 
   /** Back to how it was before the drag, or before any write still in flight. */
   const abandonLessonDrag = () => {
+    setLiftedLessonId(null);
     const start = layoutAtStart.current;
     layoutAtStart.current = null;
     setLayout(pendingLessonWrites.current > 0 ? start : null);
@@ -3374,6 +3493,7 @@ export function CourseBuilder({
       abandonLessonDrag();
       return;
     }
+    setLiftedLessonId(null);
     layoutAtStart.current = null;
     setLayout(final);
     pendingLessonWrites.current += 1;
@@ -3395,7 +3515,10 @@ export function CourseBuilder({
 
   return (
     <WriteFailureProvider onFailure={setDescendantError}>
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-4">
+      {/* The v2 look's own sheet. See CB2_CSS for why it is a stylesheet and
+          not Tailwind classes. */}
+      <style>{CB2_CSS}</style>
       {/*
         * A failed write, said out loud (T-101).
         *
@@ -3465,17 +3588,17 @@ export function CourseBuilder({
          * actionable state - nobody can watch anything before buying - and a
          * strip whose columns come and go is one you have to re-read.
          */
-        <dl className="m-0 grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-zinc-100 sm:grid-cols-4">
+        <dl className="m-0 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           {[
             { key: "lessons", value: summary.lessons, label: t("statLessons") },
             { key: "minutes", value: durationLabel(t, summary.seconds), zero: summary.seconds === 0, label: t("statRuntime") },
             { key: "previews", value: summary.previews, label: t("statFreePreviews") },
             { key: "quizzes", value: summary.quizzes, label: t("statQuizzes") },
           ].map((stat) => (
-            <div key={stat.key} className="bg-white px-3.5 py-2.5">
-              <dt className="m-0 text-[11px] font-medium opacity-50">{stat.label}</dt>
+            <div key={stat.key} className="cb2-card px-3.5 py-2.5">
+              <dt className="m-0 text-[11.5px] text-zinc-500">{stat.label}</dt>
               <dd
-                className="m-0 mt-0.5 text-[17px] font-bold leading-none tabular-nums"
+                className="m-0 mt-1 text-[20px] font-bold leading-none tabular-nums"
                 style={{
                   fontFamily: "var(--heading-font)",
                   opacity: (stat.zero ?? stat.value === 0) ? 0.35 : 1,
@@ -3526,9 +3649,9 @@ export function CourseBuilder({
          * and then does what was asked, so nothing is stored for a course
          * somebody opens and walks away from.
          */
-        <div className="group/section rounded-2xl bg-zinc-50 overflow-hidden">
-          <div className="flex items-center gap-2 px-3 py-2.5 border-b border-zinc-100">
-            <span className="shrink-0 text-[13px] font-bold tabular-nums opacity-35">1</span>
+        <div className="group/section cb2-module mt-2.5">
+          <div className="cb2-head">
+            <span className="cb2-num">1</span>
             <InlineText
               value=""
               placeholder={t("firstSectionPlaceholder")}
@@ -3537,10 +3660,11 @@ export function CourseBuilder({
                  exists to be the shape of a real one. It matters more here if
                  anything: this is the first thing an author sees, and it is
                  the only thing on the card that asks them to type. */
-              className="min-w-0 flex-1 rounded-xl bg-white px-3 py-2 text-[14.5px] font-semibold ring-1 ring-zinc-200 transition-shadow hover:ring-zinc-300 focus:outline-none focus:ring-2 focus:ring-zinc-300"
+              className="cb2-field cb2-field--module min-w-0 flex-1"
             />
-            <span className="hidden shrink-0 text-[11.5px] opacity-45 sm:inline">{t("lessonCount", { count: 0 })}</span>
+            <span className="cb2-count">{t("lessonCount", { count: 0 })}</span>
           </div>
+          <div className="cb2-body">
 
           {/*
             * A description, before there is anything to describe.
@@ -3550,7 +3674,6 @@ export function CourseBuilder({
             * it. Making it wait for a video would mean the outline cannot be
             * sketched in the order people actually think.
             */}
-          <div className="px-1.5 pt-1.5">
             <DescriptionField
               value={null}
               disabled={busy}
@@ -3563,14 +3686,13 @@ export function CourseBuilder({
                 await refresh();
               })}
             />
-          </div>
 
           {/* The same row a module with lessons in it shows, so the layout does
               not rearrange itself the moment the first one lands. The drop zone
               keeps its full height here, because on an empty course it is the
               fastest way to build one. */}
-          <div className="flex flex-col gap-2 p-1.5 sm:flex-row">
-            <div className="flex-1">
+          <div className="flex flex-col gap-2.5 sm:flex-row">
+            <div className="flex min-w-0 flex-1">
               {/* Both sources, on a course that has nothing in it yet. The
                   section is made at the moment one of them is answered, not
                   before: an author who opens the dialog and closes it again
@@ -3590,8 +3712,10 @@ export function CourseBuilder({
               hint={t("addQuizHint")}
               disabled={busy}
               busy={busy}
+              tone="quiz"
               onClick={() => void addQuiz(() => materialiseFirstSection())}
             />
+          </div>
           </div>
         </div>
       )}
@@ -3688,21 +3812,25 @@ export function CourseBuilder({
         onDragCancel={abandonLessonDrag}
       >
       <SortableContext items={sections.map((s) => s.id)} strategy={verticalListSortingStrategy}>
+      {/* 22px between modules, and 10px more above the first than the gap
+          the panels above use, as drawn. A plain wrapper: neither context
+          above renders DOM of its own, so this changes no drag maths. */}
+      {outline.length > 0 && (
+      <div className="mt-2.5 flex flex-col gap-[22px]">
       {outline.map((section, sIndex) => (
         /*
-          * One card per section, in the form's own list language: a flat
-          * zinc-50 fill with hairline dividers, no border and no shadow at
-          * rest. The lift is on the ROWS, on hover, because the row is the
+          * One card per section, the v2 wizard card: white, a 2px line with a
+          * 4px foot. The lift is on the ROWS, on hover, because the row is the
           * thing you act on and the card is only the thing that holds them.
           */
         /*
           * A section reorders by dragging its grip OR with the chevrons.
           * See SortableSection for why dragging a whole card is safe now.
           */
-        <SortableSection key={section.id} id={section.id}>
+        <SortableSection key={section.id} id={section.id} dropTarget={section.id === dropTargetModuleId}>
         {({ handleProps, dragging }) => (
         <>
-          <div className="flex items-center gap-2 px-3 py-2.5 border-b border-zinc-100">
+          <div className="cb2-head">
             {/*
               * The grip, and ONLY the grip. The header also holds the title
               * field: a header that dragged anywhere would make renaming a
@@ -3713,11 +3841,11 @@ export function CourseBuilder({
               {...handleProps}
               aria-label={t("dragSection")}
               title={t("dragSection")}
-              className="-ml-1 flex h-7 w-5 shrink-0 cursor-grab touch-none items-center justify-center rounded-md border-none bg-transparent text-zinc-400 transition-colors hover:bg-zinc-200 hover:text-zinc-600 active:cursor-grabbing"
+              className="cb2-grip grid h-11 w-5 shrink-0 cursor-grab touch-none place-items-center rounded-lg border-none bg-transparent p-0 active:cursor-grabbing"
             >
-              <GripVertical className="h-4 w-4" aria-hidden="true" />
+              <GripVertical size={16} strokeWidth={2.4} aria-hidden="true" />
             </button>
-            <span className="shrink-0 text-[13px] font-bold tabular-nums opacity-35">{sIndex + 1}</span>
+            <span className="cb2-num">{sIndex + 1}</span>
             <InlineText
               value={section.title}
               placeholder={t("sectionTitle")}
@@ -3743,22 +3871,24 @@ export function CourseBuilder({
                * what separates "the name of this module" from "a label for
                * this module".
                */
-              className="min-w-0 flex-1 rounded-xl bg-white px-3 py-2 text-[14.5px] font-semibold ring-1 ring-zinc-200 transition-shadow hover:ring-zinc-300 focus:outline-none focus:ring-2 focus:ring-zinc-300"
+              className="cb2-field cb2-field--module min-w-0 flex-1"
             />
             {/* What the section holds, so a glance down the page answers "which
                 chapter is still empty".
 
-                Hidden on a phone: a 15px bold title, this count and two reorder
-                tiles do not fit across 375px, and of the three this is the one
-                the list underneath already answers. */}
-            <span className="hidden shrink-0 text-[11.5px] opacity-45 tabular-nums sm:inline">
+                On a phone a bold title, this count and two reorder tiles do not
+                fit across 375px, so the count WRAPS to its own line under the
+                title (cb2-count) instead of being hidden: one element either
+                way, so the header still says how full the module is while a
+                row is dragged in or out of it. */}
+            <span className="cb2-count">
               {t("lessonCount", { count: section.lessons.filter((l) => !l.quizId).length })}
             </span>
             {/* Reorder only. Deleting the section moved to the footer, with
                 the other things you can do to a section - a bin tucked between
                 the title and the lesson count was a destructive action sitting
                 in the middle of the row you click to rename. */}
-            <div className="flex items-center gap-1 shrink-0">
+            <div className="flex shrink-0 items-center gap-1">
               <MoveButtons
                 index={sIndex}
                 count={sections.length}
@@ -3780,11 +3910,10 @@ export function CourseBuilder({
             * is moving through visible around it.
             */}
           {!dragging && (
-          <>
+          <div className="cb2-body">
           {/* Under the title, above the lessons: a chapter's blurb introduces
               what follows it, and this is the only place on the page where
               that reading order is also the editing order. */}
-          <div className="px-1.5 pt-1.5">
             <DescriptionField
               value={section.description}
               disabled={busy}
@@ -3796,7 +3925,6 @@ export function CourseBuilder({
                 await refresh();
               })}
             />
-          </div>
 
           {/*
             * Where the module's own settings stop and its contents begin.
@@ -3813,7 +3941,7 @@ export function CourseBuilder({
             * add-cards underneath are contents too, and an empty module is
             * exactly the case where somebody needs telling what goes there.
             */}
-          <p className="m-0 px-4 pt-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+          <p className="cb2-sec mt-1.5">
             {t("contentsLabel")}
           </p>
 
@@ -3826,7 +3954,9 @@ export function CourseBuilder({
               items={section.lessons.map((l) => l.id)}
               strategy={verticalListSortingStrategy}
             >
-              <ul className="list-none m-0 p-1.5 flex flex-col gap-1.5">
+              {/* `empty:hidden` so a module with no rows does not spend a
+                  second gap on an invisible list. */}
+              <ul className="m-0 flex list-none flex-col gap-2.5 p-0 empty:hidden">
                 {section.lessons.map((lesson, lIndex) => (
                   <Fragment key={lesson.id}>
                   <LessonRow
@@ -3850,6 +3980,7 @@ export function CourseBuilder({
                     isLastFree={lesson.id === previewDrag.effectiveId}
                     onSetBoundary={applyBoundary}
                     modules={sections.map((m) => ({ id: m.id, title: m.title, lessonIds: m.lessons.map((l) => l.id) }))}
+                    lifted={lesson.id === liftedLessonId}
                   />
                   {lesson.id === previewDrag.effectiveId && (
                     <PreviewBoundaryLine
@@ -3861,6 +3992,24 @@ export function CourseBuilder({
                 ))}
               </ul>
             </SortableContext>
+
+          {/*
+            * A module with nothing in it while a row is in the air: say that
+            * it can take one. Without this an emptied module (its last row just
+            * dragged out) is a header over two add-cards, and nothing tells the
+            * author they can put the row straight back, or that an empty module
+            * is a place a row can go at all. The card itself is the drop target
+            * (see collisionDetection), so this is a sign, not a second target.
+            *
+            * The words are only shown when the host app's catalogue has them
+            * (t.has): the dashed slot alone still reads as "a row goes here",
+            * and a missing key must never print its own name on the page.
+            */}
+          {liftedLessonId && section.lessons.length === 0 && (
+            <div className="cb2-drophint" data-testid="module-drop-hint">
+              {t.has("dropIntoModule") ? t("dropIntoModule") : null}
+            </div>
+          )}
 
           {/*
             * Two controls, because a section holds two kinds of thing.
@@ -3881,8 +4030,8 @@ export function CourseBuilder({
           {/* The two things a module can hold, side by side and equally wide -
               and the SAME row an empty module shows, so the layout does not
               rearrange itself the moment the first lesson lands. */}
-          <div className="flex flex-col gap-2 px-1.5 pb-1.5 sm:flex-row">
-            <div className="flex-1">
+          <div className="flex flex-col gap-2.5 sm:flex-row">
+            <div className="flex min-w-0 flex-1">
             <AddLessonCard
               target={{ sectionId: section.id }}
               onFiles={(files) => void bulk.upload(section.id, files)}
@@ -3897,33 +4046,34 @@ export function CourseBuilder({
               hint={t("addQuizHint")}
               disabled={busy}
               busy={busy}
+              tone="quiz"
               onClick={() => void addQuiz(async () => section.id)}
             />
           </div>
 
           {/* The destructive one, last and on its own, after everything you
               might have come to the footer to do. */}
-          <div className="px-1.5 pb-1.5">
             <button
               type="button"
               onClick={() => setConfirmDelete(section.id)}
               disabled={busy}
-              /* A fill at rest, not only under the pointer. On a touch screen
-                 a hover-only background never appears at all, so the control
-                 read as red text somebody had left in the footer. */
-              className="flex w-full items-center justify-center gap-1.5 rounded-[var(--button-radius,1rem)] border-none px-3 py-2.5 text-[12.5px] font-semibold cursor-pointer transition-opacity hover:opacity-80 disabled:opacity-40"
-              style={{ background: "#fdecec", color: "#b91c1c" }}
+              /* The v2 ghost button in red, centred under the module: an icon
+                 and a word rather than a filled bar, so the destructive control
+                 is findable without being the loudest thing on the card. It
+                 is 44px tall, which is what makes it a target on a phone. */
+              className="cb2-gbtn cb2-gbtn--danger self-center"
             >
-              <Trash2 size={13} aria-hidden="true" />
+              <Trash2 size={16} strokeWidth={2} aria-hidden="true" />
               {t("removeSection")}
             </button>
           </div>
-          </>
           )}
         </>
         )}
         </SortableSection>
       ))}
+      </div>
+      )}
       </SortableContext>
       </DndContext>
 
@@ -3963,6 +4113,7 @@ export function CourseBuilder({
           to a list the author cannot see the rest of. */}
       {loaded && (
         <AddCard
+          className="mt-1.5"
           title={t("addSection")}
           hint={t("addSectionHint")}
           disabled={busy}
