@@ -34,8 +34,11 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { AddCard, BuilderModal, ChoiceCard, ConfirmModal, ModalButton, ModalFooter } from "./BuilderModal.client";
-import { MarkdownEditor } from "@cobuntu/product-management-ui";
-import { richTextToPlain, Select } from "@cobuntu/management-ui-shared";
+/* Straight from management-ui-shared: product-management-ui's MarkdownEditor
+   is only a re-export of this one (T-321), and going through it tied this
+   package to whichever pmui its lockfile happened to pin (0.71.0, which
+   predates the export, so tsc and the description tests failed here). */
+import { MarkdownEditor, richTextToPlain, Select } from "@cobuntu/management-ui-shared";
 import type { SelectOption } from "@cobuntu/management-ui-shared";
 import { markdownIsEmpty } from "../lib/markdownIsEmpty";
 import { isVideoFile } from "../lib/isVideoFile";
