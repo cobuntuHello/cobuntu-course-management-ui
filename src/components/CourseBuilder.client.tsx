@@ -168,6 +168,8 @@ button.cb2-tile:hover:not(:disabled){transform:translateY(-2px);border-color:var
 .cb2-add{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;padding:14px;background:#fff;border:2px dashed #e4d8cc;border-radius:16px;text-align:left;color:#18181b;transition:transform .2s cubic-bezier(.3,1.6,.5,1),border-color .15s}
 .cb2-add:hover{transform:translateY(-2px);border-color:var(--brand-color,#cc8450)}
 .cb2-add:hover .cb2-bub{transform:rotate(-9deg) scale(1.1)}
+.cb2-add[data-disabled]:hover{transform:none;border-color:#e4d8cc}
+.cb2-add[data-disabled]:hover .cb2-bub{transform:none}
 .cb2-drophint{min-height:60px;box-sizing:border-box;border-radius:16px;border:2px dashed var(--cb2-accent,var(--brand-color,#cc8450));background:color-mix(in srgb,var(--brand-color,#cc8450) 8%,#fff);display:flex;align-items:center;justify-content:center;padding:8px 14px;font-size:13px;font-weight:600;text-align:center;color:color-mix(in srgb,var(--brand-color,#cc8450) 78%,#000)}
 .cb2-cutline{flex:1;border-top:2px dashed var(--brand-color,#cc8450)}
 .cb2-cutlabel{color:color-mix(in srgb,var(--brand-color,#cc8450) 78%,#000)}
@@ -576,6 +578,10 @@ function DropZone({
 
     return (
         <div
+            /* Read by CB2_CSS: the compact card is the v2 add card, and like
+               every add card it does not lift or tilt while it cannot be
+               pressed (a drop already running). */
+            data-disabled={disabled ? "" : undefined}
             onDragOver={(e) => { e.preventDefault(); setOver(true); }}
             onDragLeave={() => setOver(false)}
             onDrop={(e) => { e.preventDefault(); setOver(false); if (!disabled) take(e.dataTransfer.files); }}
@@ -1819,16 +1825,19 @@ function LessonRow({
           {...listeners}
           aria-label={t("dragLesson")}
           /*
-           * Bigger and darker on a phone, smaller on a desktop.
+           * A 36x44 target that takes up only the 24px the drawing gives it.
            *
-           * On a desktop the handle can afford to be faint: the pointer
-           * reveals it on hover and a mouse hits a 24px target reliably. A
-           * phone has neither. There is no hover to discover it with, so at
-           * zinc-300 it read as decoration, and 24x32 is under the 44px
-           * minimum a thumb needs, on the ONE control here whose whole job
-           * is to be grabbed and held.
+           * This is the ONE control on the row whose whole job is to be
+           * grabbed and held, and the only way to drag a lesson, so on a phone
+           * it cannot be the hardest thing on the row to hit. The v2 look
+           * draws a bare 16px glyph in a 24px slot; a 24px-wide button was
+           * the size of that slot, a third narrower than the 36px the handle
+           * had before the restyle. So the button is 36px wide and gives 6px
+           * back on each side (-mx-1.5): the glyph stays exactly where it is
+           * drawn, and the extra width lands on the row's own padding and
+           * the gap before the icon tile, where nothing else can be pressed.
            */
-          className="cb2-grip grid h-11 w-6 shrink-0 cursor-grab touch-none place-items-center rounded-lg border-none bg-transparent p-0 active:cursor-grabbing"
+          className="cb2-grip -mx-1.5 grid h-11 w-9 shrink-0 cursor-grab touch-none place-items-center rounded-lg border-none bg-transparent p-0 active:cursor-grabbing"
         >
           <GripVertical size={16} strokeWidth={2.4} aria-hidden="true" />
         </button>
