@@ -26,7 +26,9 @@ describe("DescriptionEditor (course builder)", () => {
     renderEditor();
     const save = screen.getByRole("button", { name: "Save" });
     const row = save.parentElement!.parentElement!;
-    expect(row.textContent).toContain("9 / 1000");
+    // The shared editor's cap: 2000 for events, products and courses alike
+    // (1000 was the old pmui 0.71 editor this test was written against).
+    expect(row.textContent).toContain("9 / 2000");
     expect(row.contains(screen.getByRole("button", { name: "Cancel" }))).toBe(true);
   });
 

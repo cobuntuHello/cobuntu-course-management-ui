@@ -189,7 +189,10 @@ describe("the sheet is a sheet, not a modal wearing a handle", () => {
     it("locks the page behind it", () => {
         // On iOS the page scrolls under the sheet and the sheet appears to
         // drift, which reads as the drag misbehaving.
-        expect(sheet).toContain('document.body.style.overflow = "hidden"');
+        // Through the shared lock: body overflow:hidden alone is ignored by
+        // iOS Safari for touch scrolling. scroll-lock.test.tsx covers it live.
+        expect(sheet).toContain("useScrollLock(mounted);");
+        expect(sheet).not.toContain("document.body.style.overflow");
     });
 
     it("escapes the blurred header's containing block", () => {

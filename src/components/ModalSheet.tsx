@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useScrollLock } from "@cobuntu/management-ui-shared";
 import { ModalCloseX } from "./ModalClose";
 
 /**
@@ -123,14 +124,11 @@ export function ModalSheet({
     /*
      * The page behind must not scroll while a sheet is over it. On iOS that is
      * not cosmetic: the page scrolls under the sheet and the sheet appears to
-     * drift, which reads as the drag misbehaving.
+     * drift, which reads as the drag misbehaving. body overflow:hidden is
+     * ignored by iOS Safari for touch scrolling, so this uses the shared lock,
+     * which pins the body in place and is ref-counted across nested popups.
      */
-    useEffect(() => {
-        if (!mounted) return;
-        const previous = document.body.style.overflow;
-        document.body.style.overflow = "hidden";
-        return () => { document.body.style.overflow = previous; };
-    }, [mounted]);
+    useScrollLock(mounted);
 
     if (!mounted || typeof document === "undefined") return null;
 
