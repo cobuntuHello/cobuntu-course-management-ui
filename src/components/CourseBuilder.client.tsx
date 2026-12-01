@@ -10,10 +10,20 @@ import {
   KeyboardSensor,
   PointerSensor,
   TouchSensor,
+  MeasuringStrategy,
   closestCenter,
+  getFirstCollision,
+  pointerWithin,
+  rectIntersection,
   useSensor,
   useSensors,
+  type CollisionDetection,
   type DragEndEvent,
+  type DragOverEvent,
+  type DragStartEvent,
+  type KeyboardCoordinateGetter,
+  type Modifier,
+  type UniqueIdentifier,
 } from "@dnd-kit/core";
 import { restrictToParentElement, restrictToVerticalAxis } from "@dnd-kit/modifiers";
 import {
@@ -50,6 +60,14 @@ import {
 } from "../lib/api-learning-authoring";
 import { UploadCancelled, overweightVideo } from "../lib/resumable-upload";
 import { lessonNameFromFile } from "../lib/lessonNameFromFile";
+import {
+  layoutOf,
+  moduleOf,
+  moveIntoModule,
+  planLessonDrop,
+  reorderInModule,
+  type OutlineLayout,
+} from "../lib/outlineDrag";
 import { durationLabel } from "../lib/courseRuntime";
 import { createQuiz } from "../lib/api-learning-quizzes";
 import {
@@ -94,6 +112,49 @@ function move<T>(items: T[], from: number, to: number): T[] {
   next.splice(to, 0, item);
   return next;
 }
+
+/*
+ * Space to lift, arrows to move, in an outline that holds two kinds of thing.
+ *
+ * dnd-kit's sortable getter steps to the nearest droppable in the arrow's
+ * direction, whatever it is. With modules and lessons in one context that
+ * would let a lesson's Down arrow land on the next module's whole card, and a
+ * module's land on a lesson inside one. So each kind only sees its own: a
+ * module steps between modules, and a lesson steps row by row straight across
+ * the border into the next module - plus any EMPTY module, which has no row to
+ * step onto and would otherwise be unreachable from the keyboard.
+ */
+const outlineKeyboardCoordinates: KeyboardCoordinateGetter = (event, args) => {
+  const { context } = args;
+  const all = context.droppableContainers.getEnabled();
+  const kind = context.active?.data.current?.type;
+  const rows = all.filter((c) => c.data.current?.type === "lesson");
+  const modules = all.filter((c) => c.data.current?.type === "section");
+  const keep = kind === "lesson"
+    ? [
+        ...rows,
+        ...modules.filter((m) => !rows.some((r) => r.node.current && m.node.current?.contains(r.node.current))),
+      ]
+    : modules;
+  const subset = new Map(keep.map((c) => [c.id, c] as const));
+  const droppableContainers = Object.assign(subset, {
+    getEnabled: () => keep,
+    toArray: () => keep,
+    getNodeFor: (id: UniqueIdentifier) => subset.get(id)?.node.current ?? undefined,
+  }) as unknown as typeof context.droppableContainers;
+  return sortableKeyboardCoordinates(event, { ...args, context: { ...context, droppableContainers } });
+};
+
+/*
+ * Vertical only, for both kinds. A module also stays inside the outline, as
+ * it always has; a lesson may not be held inside its own list any more,
+ * because leaving that list for another module is the point of dragging it.
+ */
+const outlineModifier: Modifier = (args) => {
+  const transform = restrictToVerticalAxis(args);
+  if (args.active?.data.current?.type !== "section") return transform;
+  return restrictToParentElement({ ...args, transform });
+};
 
 /**
  * Drop many files, get many lessons.
@@ -1468,8 +1529,14 @@ function LessonRow({
    * guess which one you meant, and it will be wrong often enough to lose an
    * edit or scramble an order.
    */
+  /*
+   * Tagged, because the outline is ONE DndContext holding both modules and
+   * lessons, and the context has to know which kind it is carrying to decide
+   * what it may land on. See OUTLINE_DRAG in CourseBuilder.
+   */
   const { setNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({
     id: lesson.id,
+    data: { type: "lesson" },
   });
   /** The row's delete, waiting on an answer. */
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -2489,13 +2556,14 @@ function PreviewPanel({
  *
  * ── Why this is NOT dnd-kit, which everything else here uses ───────────────
  *
- * The lessons are sortable items, and dnd-kit is the right tool for that: each
- * section owns a DndContext over its own rows. The boundary is not an item in
- * any of those lists. It is a POSITION in the course, it can sit in the middle
- * of module two, and it has to be draggable past the end of a module into the
- * next one - which a per-section context cannot express. Making it a sortable
- * would mean merging every section's context into one, changing how lesson
- * reordering works to add a control that is not a lesson.
+ * The lessons are sortable items, and dnd-kit is the right tool for that: the
+ * outline's one DndContext carries a row from any module to any other. The
+ * boundary is not an item in any of those lists. It is a POSITION in the
+ * course - "after this lesson" - and a sortable is a thing that occupies a
+ * slot. Made one, it would sit in a module's list, count as one of its rows,
+ * be renumbered with them and be offered as a drop target for lessons, and
+ * every one of those would need an exception for the one item that is not a
+ * lesson.
  *
  * So it reads the pointer directly and asks the document what row is under it.
  * That is the whole mechanism: `elementFromPoint`, then the nearest ancestor
@@ -2723,7 +2791,15 @@ function SortableSection({
         dragging: boolean;
     }) => React.ReactNode;
 }) {
-    const { setNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({ id });
+    /*
+     * The card is also what a LESSON drag lands on when it is aimed at this
+     * module rather than at a row in it, which is the only way into a module
+     * with no rows. The tag is how the shared context tells the two apart.
+     */
+    const { setNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({
+        id,
+        data: { type: "section" },
+    });
 
     return (
         <div
@@ -3135,10 +3211,9 @@ export function CourseBuilder({
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+    useSensor(KeyboardSensor, { coordinateGetter: outlineKeyboardCoordinates }),
   );
 
-  /** Reorder within one section, from a drop. */
   /**
    * A module dropped somewhere else in the outline.
    *
@@ -3158,15 +3233,157 @@ export function CourseBuilder({
       });
   };
 
-  const onLessonDragEnd = (sectionId: string, ids: string[]) => (event: DragEndEvent) => {
+  /*
+   * ── OUTLINE_DRAG: one context, any module ─────────────────────────────────
+   *
+   * Every module used to own a DndContext over its own rows, so a lesson could
+   * only be dropped among its siblings and reorganising a course meant opening
+   * each lesson and picking a module from a list, one at a time. Now the whole
+   * outline is ONE context: modules are sortable by their grip, and each
+   * module's rows are a sortable list a row can leave for any other module,
+   * including one with nothing in it yet.
+   *
+   * While a lesson is in the air, `layout` is the outline as it will be if it
+   * is dropped now - which module holds which rows - and the cards render from
+   * it, so the row visibly sits in its new module and the counts in the
+   * headers follow it. Nothing is written until the drop, and then exactly one
+   * write: a reorder when it stayed in its module (the chevrons' own call), a
+   * move when it left. The layout is held until the re-read lands, so the row
+   * does not jump back to where it came from for the length of a round trip,
+   * and dropped if the write fails, so a refused move is not left on screen
+   * looking saved.
+   */
+  const [layout, setLayout] = useState<OutlineLayout | null>(null);
+  const layoutAtStart = useRef<OutlineLayout | null>(null);
+  const pendingLessonWrites = useRef(0);
+  const lastOverId = useRef<UniqueIdentifier | null>(null);
+  /*
+   * Set for one frame after a row changes module. Moving it reflows both
+   * cards, and in that frame the pointer can be over the card it just left -
+   * which would move it straight back, and back again, for as long as the
+   * pointer stays near the border.
+   */
+  const justChangedModule = useRef(false);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => { justChangedModule.current = false; });
+    return () => cancelAnimationFrame(frame);
+  }, [layout]);
+
+  const lessonById = useMemo(
+    () => new Map(sections.flatMap((s) => s.lessons.map((l) => [l.id, l] as const))),
+    [sections],
+  );
+  /** The modules as they are drawn: the server's, or mid-drag, the layout's. */
+  const outline = useMemo(() => {
+    if (!layout) return sections;
+    return sections.map((s) => {
+      const ids = layout[s.id];
+      if (!ids) return s;
+      return { ...s, lessons: ids.map((id) => lessonById.get(id)).filter((l): l is CourseLesson => !!l) };
+    });
+  }, [sections, layout, lessonById]);
+
+  /*
+   * What a drag may land on, by what it is carrying.
+   *
+   * A module lands among modules, as it always did. A lesson first finds the
+   * MODULE it is over - the pointer when there is one, the row's own box under
+   * the keyboard, which has no pointer - and then the nearest row inside it.
+   * Asking for the module first is what makes an empty one reachable: it has
+   * no rows to be nearest to, so the card itself is the answer and the row
+   * goes into it.
+   */
+  const collisionDetection: CollisionDetection = (args) => {
+    const ofType = (type: string) => args.droppableContainers.filter((c) => c.data.current?.type === type);
+    if (args.active.data.current?.type !== "lesson") {
+      return closestCenter({ ...args, droppableContainers: ofType("section") });
+    }
+    if (justChangedModule.current && lastOverId.current != null) return [{ id: lastOverId.current }];
+    const modules = ofType("section");
+    const underPointer = pointerWithin({ ...args, droppableContainers: modules });
+    let overId = getFirstCollision(
+      underPointer.length > 0 ? underPointer : rectIntersection({ ...args, droppableContainers: modules }),
+      "id",
+    );
+    if (overId == null) return lastOverId.current != null ? [{ id: lastOverId.current }] : [];
+    const rows = layout?.[String(overId)] ?? [];
+    if (rows.length > 0) {
+      const nearest = closestCenter({
+        ...args,
+        droppableContainers: ofType("lesson").filter((c) => rows.includes(String(c.id))),
+      });
+      overId = getFirstCollision(nearest, "id") ?? overId;
+    }
+    lastOverId.current = overId;
+    return [{ id: overId }];
+  };
+
+  const onOutlineDragStart = ({ active }: DragStartEvent) => {
+    lastOverId.current = null;
+    if (active.data.current?.type !== "lesson") return;
+    const start = layout ?? layoutOf(sections);
+    layoutAtStart.current = start;
+    setLayout(start);
+  };
+
+  /** The row crossed into another module: put it there, where it is aimed. */
+  const onOutlineDragOver = ({ active, over }: DragOverEvent) => {
+    if (!over || !layout || active.data.current?.type !== "lesson") return;
+    const lessonId = String(active.id);
+    const from = moduleOf(layout, lessonId);
+    const to = moduleOf(layout, String(over.id));
+    if (!from || !to || from === to) return;
+    const overRow = String(over.id) === to ? null : String(over.id);
+    const dragged = active.rect.current.translated;
+    // Below the middle of the row it is over means after it, the same rule a
+    // sortable list uses within one module.
+    const after = !!dragged && dragged.top + dragged.height / 2 > over.rect.top + over.rect.height / 2;
+    justChangedModule.current = true;
+    setLayout(moveIntoModule(layout, lessonId, to, overRow, after));
+  };
+
+  /** Back to how it was before the drag, or before any write still in flight. */
+  const abandonLessonDrag = () => {
+    const start = layoutAtStart.current;
+    layoutAtStart.current = null;
+    setLayout(pendingLessonWrites.current > 0 ? start : null);
+  };
+
+  const onOutlineDragEnd = (event: DragEndEvent) => {
+    if (event.active.data.current?.type !== "lesson") {
+      onSectionDragEnd(event);
+      return;
+    }
+    const before = layoutAtStart.current;
     const { active, over } = event;
-    if (!over || active.id === over.id) return;
-    const from = ids.indexOf(String(active.id));
-    const to = ids.indexOf(String(over.id));
-    if (from < 0 || to < 0) return;
+    if (!over || !layout || !before) {
+      abandonLessonDrag();
+      return;
+    }
+    const lessonId = String(active.id);
+    const overId = String(over.id);
+    /*
+     * Within its (possibly new) module, the row lands where the list showed
+     * it: the sortable strategy draws it in the slot of the row it is over,
+     * so that slot is the answer. A module id here means it was aimed at the
+     * card, and onDragOver already put it in.
+     */
+    const final = overId in layout ? layout : reorderInModule(layout, lessonId, overId);
+    const write = planLessonDrop(before, final, lessonId);
+    if (!write) {
+      abandonLessonDrag();
+      return;
+    }
+    layoutAtStart.current = null;
+    setLayout(final);
+    pendingLessonWrites.current += 1;
     void run(async () => {
-      await reorderLessons(sectionId, move(ids, from, to));
+      if (write.kind === "move") await moveLesson(write.lessonId, write.sectionId, write.lessonIds);
+      else await reorderLessons(write.sectionId, write.lessonIds);
       await refresh();
+    }).finally(() => {
+      pendingLessonWrites.current -= 1;
+      if (pendingLessonWrites.current === 0) setLayout(null);
     });
   };
 
@@ -3447,23 +3664,31 @@ export function CourseBuilder({
       )}
 
       {/*
-        * The module list's own DndContext, OUTSIDE the per-section ones that
-        * reorder lessons. Nesting is what keeps the two gestures apart: a
-        * lesson drag is claimed by the inner context and never reaches this
-        * one, and a module drag can only start from the grip in its header.
+        * The outline's ONE DndContext, for modules and lessons alike - see
+        * OUTLINE_DRAG above. The two gestures are kept apart by what they
+        * carry, not by nesting: a module drag only starts from the grip in
+        * its header, a lesson drag from the grip on its row, and the
+        * collision rule and the keyboard getter each answer per kind.
         */}
       <DndContext
         sensors={sensors}
-        collisionDetection={closestCenter}
-        /* Vertical only, and never outside the outline — the same rule the
-           lesson lists follow, for the same reason: a card that can be dragged
-           off the page while the drop target stays put looks broken at exactly
-           the moment it is working. */
-        modifiers={[restrictToVerticalAxis, restrictToParentElement]}
-        onDragEnd={onSectionDragEnd}
+        collisionDetection={collisionDetection}
+        /* Vertical only, and a module never outside the outline: a card that
+           can be dragged off the page while the drop target stays put looks
+           broken at exactly the moment it is working. */
+        modifiers={[outlineModifier]}
+        /* Re-measured on every frame of a drag, not once at the start. A row
+           changing module grows one card and shrinks another, and the module
+           boxes the collision rule reads would otherwise still be the ones
+           from before it moved. */
+        measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
+        onDragStart={onOutlineDragStart}
+        onDragOver={onOutlineDragOver}
+        onDragEnd={onOutlineDragEnd}
+        onDragCancel={abandonLessonDrag}
       >
       <SortableContext items={sections.map((s) => s.id)} strategy={verticalListSortingStrategy}>
-      {sections.map((section, sIndex) => (
+      {outline.map((section, sIndex) => (
         /*
           * One card per section, in the form's own list language: a flat
           * zinc-50 fill with hairline dividers, no border and no shadow at
@@ -3592,28 +3817,12 @@ export function CourseBuilder({
             {t("contentsLabel")}
           </p>
 
-          {/* One DndContext per section, so a lesson can only be dropped among
-              its own siblings. Dragging a lesson INTO another section is a
-              different operation - it needs a new parent, not a new index -
-              and offering it here would promise a write the API does not
-              have. */}
-          <DndContext
-            sensors={sensors}
-            collisionDetection={closestCenter}
-            /*
-             * The list reorders vertically, so the drag moves vertically.
-             * Without this the row follows the pointer sideways as well and
-             * can be dragged clean out of the card it belongs to, while the
-             * drop target never changes - the gesture looks broken at exactly
-             * the moment it is working. `restrictToParentElement` keeps it
-             * inside its own section for the same reason: a lesson cannot be
-             * dropped into another section, so it should not appear to go
-             * there.
-             */
-            modifiers={[restrictToVerticalAxis, restrictToParentElement]}
-            onDragEnd={onLessonDragEnd(section.id, section.lessons.map((l) => l.id))}
-          >
+          {/* This module's rows: one sortable list inside the outline's shared
+              context, so a row can leave it for another module and a row from
+              another module can arrive. Drawn from `outline`, so mid-drag it
+              already holds whatever is about to land in it. */}
             <SortableContext
+              id={`lessons-${section.id}`}
               items={section.lessons.map((l) => l.id)}
               strategy={verticalListSortingStrategy}
             >
@@ -3652,7 +3861,6 @@ export function CourseBuilder({
                 ))}
               </ul>
             </SortableContext>
-          </DndContext>
 
           {/*
             * Two controls, because a section holds two kinds of thing.
