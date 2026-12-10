@@ -2624,20 +2624,18 @@ function LessonRow({
               </>
             ) : (
               <>
-                {/* Remove on the LEFT, on a muted fill with red words; Close on
-                    the right where the hand rests. The red-filled button now
-                    only appears in the confirm that follows, so a resting
-                    thumb never lands on something that deletes. */}
-                <span className="mr-auto">
-                  <ModalButton
-                    tone="dangerMuted"
-                    disabled={busy}
-                    icon={<Trash2 size={14} aria-hidden="true" />}
-                    onClick={askDelete}
-                  >
-                    {lesson.quizId ? t("removeQuiz") : t("removeLesson")}
-                  </ModalButton>
-                </span>
+                {/* Every footer button sits on the right. Remove is a muted
+                    fill with red words, Close is last where the hand rests;
+                    the red-filled button only appears in the confirm that
+                    follows, so a resting thumb never lands on a delete. */}
+                <ModalButton
+                  tone="dangerMuted"
+                  disabled={busy}
+                  icon={<Trash2 size={14} aria-hidden="true" />}
+                  onClick={askDelete}
+                >
+                  {lesson.quizId ? t("removeQuiz") : t("removeLesson")}
+                </ModalButton>
                 <ModalButton onClick={() => setOpen(false)}>{t("close")}</ModalButton>
               </>
             )}

@@ -38,6 +38,11 @@ describe("the footer buttons", () => {
     expect(modal).toContain('tone === "dangerMuted"');
     expect(builder).toContain('tone="dangerMuted"');
   });
+
+  it("all sit on the right: nothing pinned left with mr-auto", () => {
+    expect(modal).toContain("flex flex-wrap items-center justify-end gap-2");
+    expect(builder).not.toContain('<span className="mr-auto">');
+  });
 });
 
 describe("the lesson window", () => {
