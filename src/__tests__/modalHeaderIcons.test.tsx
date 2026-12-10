@@ -54,6 +54,8 @@ describe("course windows carry an icon", () => {
     const well = container.firstElementChild as HTMLElement;
     expect(well.className).toContain("h-10 w-10");
     expect(well.className).toContain("rounded-full");
-    expect(well.getAttribute("style")).toContain("currentColor 10%");
+    // happy-dom drops color-mix() from a live style, so read the source for the mix.
+    const src = readFileSync(join(SRC, "components/BuilderModal.client.tsx"), "utf8");
+    expect(src).toContain('background: "color-mix(in srgb, currentColor 10%, transparent)"');
   });
 });
