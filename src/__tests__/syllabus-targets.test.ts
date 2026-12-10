@@ -31,7 +31,9 @@ describe("the lesson drag handle", () => {
 
 describe("the compact add-lessons card", () => {
   it("does not lift or tilt while it cannot be pressed", () => {
-    expect(src).toContain(".cb2-add[data-disabled]:hover{transform:none;border-color:#e4d8cc}");
+    expect(src).toContain(".cb2-add[data-disabled]:hover{transform:none;border-color:rgba(21,21,21,.16)}");
+    // The refined look has no hover lift or tilt at all.
+    expect(src).not.toMatch(/\.cb2-add:hover\{[^}]*transform/);
     expect(src).toContain(".cb2-add[data-disabled]:hover .cb2-bub{transform:none}");
     expect(src).toContain('data-disabled={disabled ? "" : undefined}');
   });

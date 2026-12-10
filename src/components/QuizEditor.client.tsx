@@ -257,7 +257,7 @@ function InlineText({
 /** The small caption that names a group of fields inside a step. */
 function StepLabel({ children }: { children: React.ReactNode }) {
   return (
-    <p className="m-0 mt-1 text-[11px] font-bold uppercase tracking-wider text-zinc-400">{children}</p>
+    <p className="m-0 mt-1 text-[12.5px] font-medium text-zinc-400">{children}</p>
   );
 }
 
