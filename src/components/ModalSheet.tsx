@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom";
 import { useScrollLock } from "@cobuntu/management-ui-shared";
 import { ModalCloseX } from "./ModalClose";
+import { ModalIconWell } from "./BuilderModal.client";
 
 /**
  * One dialog that is a modal on a desktop and a bottom sheet on a phone.
@@ -58,6 +59,7 @@ export function ModalSheet({
     onClose,
     title,
     subtitle,
+    icon,
     label,
     children,
     footer,
@@ -74,6 +76,8 @@ export function ModalSheet({
     onClose: () => void;
     title: string;
     subtitle?: string;
+    /** The header icon, in a grey well beside the title (refined look). */
+    icon?: ReactNode;
     /** For the dialog's accessible name when it differs from the visible title. */
     label?: string;
     children: ReactNode;
@@ -228,9 +232,11 @@ export function ModalSheet({
 
                     <ModalCloseX onClick={close} label={closeLabel} className="absolute right-4 top-4" />
 
-                    <div className="px-6 pb-4 pt-5">
+                    <div className="flex items-center gap-3 px-6 pb-4 pt-5 pr-16">
+                        {icon && <ModalIconWell>{icon}</ModalIconWell>}
+                        <div className="min-w-0">
                         <h3
-                            className="m-0 pr-10 text-[16px] font-semibold"
+                            className="m-0 text-[16px] font-semibold"
                             style={{ fontFamily: "var(--heading-font)", color: "var(--text-color)" }}
                         >
                             {title}
@@ -240,6 +246,7 @@ export function ModalSheet({
                                 {subtitle}
                             </p>
                         )}
+                        </div>
                     </div>
                 </div>
 
