@@ -5,7 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Check, Loader2, Minus, Plus, TriangleAlert } from "lucide-react";
 import { BottomSheet } from "./BottomSheet";
-import { secondaryButtonStyle } from "./ModalClose";
+import { ModalCloseX, secondaryButtonStyle } from "./ModalClose";
 
 /**
  * Whether the sheet body has content below the fold.
@@ -223,7 +223,9 @@ export function BuilderModal({
       open
       onClose={onClose}
       ariaLabel={title}
-      showDesktopClose={!hideClose}
+      /* The X sits IN the header row below, like every other window, not
+         floating over the corner. */
+      showDesktopClose={false}
       closeLabel={closeLabel}
       /*
        * A height ceiling plus `flex flex-col`, because the body below scrolls
@@ -248,14 +250,23 @@ export function BuilderModal({
             decision and it is where the hand already is. A crumb here was a
             second control for one move, at the far end of the sheet from it,
             stacked under the page's own breadcrumb. */}
-        <div className="flex items-center gap-3 pr-8">
+        <div className="flex items-start gap-3">
           {icon && <ModalIconWell>{icon}</ModalIconWell>}
-          <div className="min-w-0">
-            <h2 className="m-0 text-[16px] font-bold leading-snug" style={{ fontFamily: "var(--heading-font)" }}>
+          <div className="min-w-0 flex-1 self-center">
+            {/* The body font at 15px/600, the same title every window has; the
+                community's display face is for its pages, not its windows. */}
+            <h2 className="m-0 text-[15px] font-semibold leading-snug">
               {title}
             </h2>
-            {subtitle && <p className="m-0 mt-1 text-[12.5px] leading-relaxed opacity-60">{subtitle}</p>}
+            {subtitle && <p className="m-0 mt-0.5 text-[13px] leading-relaxed opacity-60">{subtitle}</p>}
           </div>
+          {/* Desktop only: a phone sheet closes by its grabber, a swipe or the
+              backdrop, and the corner is a stretch for a thumb. */}
+          {!hideClose && (
+            <span className="hidden sm:flex -mr-1 -mt-1">
+              <ModalCloseX onClick={onClose} label={closeLabel} />
+            </span>
+          )}
         </div>
       </div>
 
@@ -415,22 +426,30 @@ export function ModalButton({
   children: ReactNode;
   onClick: () => void;
   disabled?: boolean;
-  /** `danger` is filled red; `primary` is the near-black confirm. */
-  tone?: "muted" | "danger" | "primary";
+  /**
+   * `danger` is filled red (only in a confirm); `dangerMuted` is the muted fill
+   * with red words, for a destructive action that opens that confirm;
+   * `primary` is the brand confirm.
+   */
+  tone?: "muted" | "danger" | "dangerMuted" | "primary";
   icon?: ReactNode;
 }) {
   const style =
     tone === "danger"
       ? { background: "#b91c1c", color: "#fff", border: "none" }
-      : tone === "primary"
-        ? { background: "#18181b", color: "#fff", border: "none" }
-        : secondaryButtonStyle;
+      : tone === "dangerMuted"
+        ? { ...secondaryButtonStyle, color: "#b91c1c" }
+        : tone === "primary"
+          ? { background: "var(--brand-color, #18181b)", color: "#fff", border: "none" }
+          : secondaryButtonStyle;
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="inline-flex items-center justify-center gap-1.5 rounded-[var(--button-radius,0.75rem)] px-3.5 py-2.5 text-[13px] font-semibold cursor-pointer transition-opacity hover:opacity-90 disabled:opacity-40"
+      /* The window footer button every package shares: h-10, 13px, side by
+         side and never stretched. */
+      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-[var(--button-radius,10px)] px-4 text-[13px] font-medium cursor-pointer transition-opacity hover:opacity-90 disabled:opacity-40"
       style={style}
     >
       {icon}
