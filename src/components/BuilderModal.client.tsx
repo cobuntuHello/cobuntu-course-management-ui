@@ -575,34 +575,28 @@ export function AddCard({
   className?: string;
 }) {
   /*
-   * The v2 wizard's add card: a 2px dashed line in the warm grey, a 40px
-   * tilted-on-hover icon tile, a 15px title over a 12.5px line.
+   * The builder's add card (refined look): a 1px dashed hairline, a 40px grey
+   * circle with an ink plus, a 15px title over a 12.5px line, and no lift: the
+   * line darkens under the pointer. `tone` stays in the API but no longer
+   * paints the tile; the row's icon and title say what it adds.
    *
    * Tailwind only, NOT the builder's cb2 stylesheet: this card is exported and
    * the quiz panel uses it too, so it has to look right wherever it is
    * mounted, including somewhere the builder's <style> is not on the page.
-   * The accent mixes are written out with color-mix for the same reason the
-   * drop zone's ring is: the brand is a CSS variable, and Tailwind cannot put
-   * an opacity on a variable it does not know.
    */
-  const toneStyle =
-    tone === "quiz"
-      ? { background: "#e0e7ff", color: "#3730a3" }
-      : {
-          background: "color-mix(in srgb, var(--brand-color, #cc8450) 14%, #fff)",
-          color: "color-mix(in srgb, var(--brand-color, #cc8450) 78%, #000)",
-        };
+  void tone;
+  const toneStyle = { background: "rgba(21,21,21,.06)", color: "rgba(21,21,21,.64)" };
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`group flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-[12px] border border-dashed border-black/[.16] bg-white text-left text-zinc-900 transition-[transform,border-color] duration-200 [transition-timing-function:cubic-bezier(.3,1.6,.5,1)] hover:-translate-y-0.5 hover:border-[var(--brand-color,#cc8450)] active:translate-y-0 disabled:cursor-default disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:border-[#e4d8cc] ${
+      className={`group flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-[12px] border border-dashed border-black/[.16] bg-white text-left text-zinc-900 transition-[border-color] duration-150 hover:border-black/[.32] disabled:cursor-default disabled:opacity-50 disabled:hover:border-black/[.16] ${
         compact ? "p-3.5" : "px-4 py-3.5"
       } ${className ?? ""}`}
     >
       <span
-        className="grid h-10 w-10 shrink-0 place-items-center rounded-[13px] transition-transform duration-300 group-hover:scale-110 motion-reduce:transition-none"
+        className="grid h-10 w-10 shrink-0 place-items-center rounded-full"
         style={toneStyle}
         aria-hidden="true"
       >
