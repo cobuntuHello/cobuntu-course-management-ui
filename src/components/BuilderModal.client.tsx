@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Check, Loader2, Minus, Plus } from "lucide-react";
+import { Check, Loader2, Minus, Plus, TriangleAlert } from "lucide-react";
 import { BottomSheet } from "./BottomSheet";
 import { secondaryButtonStyle } from "./ModalClose";
 
@@ -140,9 +140,26 @@ function useMoreBelow() {
  *
  * Reimplementing that here is how the app ends up with two drawer idioms.
  */
+/**
+ * The grey icon well every window header leads with (refined look): a 40px
+ * circle mixed from the text colour, so it reads on white and on a dark theme.
+ */
+export function ModalIconWell({ children }: { children: ReactNode }) {
+  return (
+    <span
+      aria-hidden
+      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full [&_svg]:h-5 [&_svg]:w-5"
+      style={{ color: "color-mix(in srgb, currentColor 64%, transparent)", background: "color-mix(in srgb, currentColor 10%, transparent)" }}
+    >
+      {children}
+    </span>
+  );
+}
+
 export function BuilderModal({
   title,
   subtitle,
+  icon,
   onClose,
   stepKey,
   hideClose,
@@ -151,6 +168,8 @@ export function BuilderModal({
 }: {
   title: string;
   subtitle?: string;
+  /** The header icon, in a grey well beside the title (refined look). */
+  icon?: ReactNode;
   onClose: () => void;
   /**
    * Which step is showing, for a sheet that has them.
@@ -229,10 +248,15 @@ export function BuilderModal({
             decision and it is where the hand already is. A crumb here was a
             second control for one move, at the far end of the sheet from it,
             stacked under the page's own breadcrumb. */}
-        <h2 className="m-0 pr-8 text-[16px] font-bold leading-snug" style={{ fontFamily: "var(--heading-font)" }}>
-          {title}
-        </h2>
-        {subtitle && <p className="m-0 mt-1 text-[12.5px] leading-relaxed opacity-60">{subtitle}</p>}
+        <div className="flex items-center gap-3 pr-8">
+          {icon && <ModalIconWell>{icon}</ModalIconWell>}
+          <div className="min-w-0">
+            <h2 className="m-0 text-[16px] font-bold leading-snug" style={{ fontFamily: "var(--heading-font)" }}>
+              {title}
+            </h2>
+            {subtitle && <p className="m-0 mt-1 text-[12.5px] leading-relaxed opacity-60">{subtitle}</p>}
+          </div>
+        </div>
       </div>
 
       {/*
@@ -446,7 +470,7 @@ export function ConfirmModal({
   busy?: boolean;
 }) {
   return (
-    <BuilderModal title={title} onClose={onClose}>
+    <BuilderModal title={title} onClose={onClose} icon={<TriangleAlert />}>
       <p className="m-0 text-[13px] leading-relaxed opacity-70">{body}</p>
       <ModalFooter>
         {/* First, so the thumb resting at the right-hand end of the row is not

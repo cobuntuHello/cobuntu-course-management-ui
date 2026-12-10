@@ -4,7 +4,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { useLocale, useTranslations } from "next-intl";
 import { ModalSheet, SheetFooterButtons } from "./ModalSheet";
 import { readYoutubeDuration } from "../lib/youtube-media";
-import { AlertCircle, Unlock, Captions, Check, ChevronDown, ChevronRight, ChevronUp, CircleHelp, Eye, FileText, FileX2, Film, Gauge, GripVertical, Loader2, Lock, Paperclip, Trash2, Upload } from "lucide-react";
+import { AlertCircle, AlignLeft, Unlock, Captions, Check, ChevronDown, ChevronRight, ChevronUp, CircleHelp, Eye, FileText, FileX2, Film, Gauge, GripVertical, Loader2, Lock, Paperclip, Trash2, Upload } from "lucide-react";
 import {
   DndContext,
   KeyboardSensor,
@@ -807,6 +807,7 @@ export function AddVideoLessonModal({
             open={open}
             onClose={onClose}
             busy={busy}
+            icon={<Film />}
             title={title ?? (both ? t("addVideoTitle") : t("linkVideoLabel"))}
             subtitle={both ? t("addVideoSubtitle") : t("linkVideoExplainer")}
             closeLabel={t("close")}
@@ -1264,7 +1265,7 @@ function DescriptionField({
    * was left inside a nested lesson panel.
    */
   return (
-    <BuilderModal title={modalTitle} onClose={() => setEditing(false)} closeLabel={t("close")}>
+    <BuilderModal title={modalTitle} icon={<AlignLeft />} onClose={() => setEditing(false)} closeLabel={t("close")}>
       <DescriptionEditor
         value={value}
         placeholder={placeholder}
@@ -2041,6 +2042,11 @@ function LessonRow({
          * tests will fail it.
          */
         <BuilderModal
+          icon={
+            step.k === "description" ? <AlignLeft />
+              : step.k === "marking" ? <Gauge />
+                : lesson.quizId || isNew || step.k !== "root" ? <CircleHelp /> : <FileText />
+          }
           title={
             step.k === "description"
               ? lesson.quizId ? t("quizDescriptionTitle") : t("lessonDescriptionTitle")
