@@ -178,12 +178,14 @@ describe("the sheet is a sheet, not a modal wearing a handle", () => {
         expect(sheet).toContain("rounded-t-2xl shadow-xl sm:rounded-[var(--card-radius,16px)]");
     });
 
-    it("keeps the muted X and the standard footer pair", () => {
+    it("keeps the muted X in the header row and the standard footer pair", () => {
         expect(sheet).toContain("<ModalCloseX");
-        expect(sheet).toContain('className="absolute right-4 top-4"');
-        // Side by side and equally wide; stacked they read as two unrelated
-        // decisions.
-        expect(sheet).toContain("flex-1 cursor-pointer px-5 py-3");
+        // In the header row beside the title, like every other window, not
+        // floating over the corner.
+        expect(sheet).not.toContain('className="absolute right-4 top-4"');
+        // Side by side and right-aligned, never stretched across the row.
+        expect(sheet).toContain('className="flex justify-end gap-2 px-6 pt-4"');
+        expect(sheet).not.toContain("flex-1 cursor-pointer px-5 py-3");
     });
 
     it("locks the page behind it", () => {

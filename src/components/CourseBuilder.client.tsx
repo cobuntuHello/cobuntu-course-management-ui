@@ -3,6 +3,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ModalSheet, SheetFooterButtons } from "./ModalSheet";
+import { secondaryButtonStyle } from "./ModalClose";
 import { readYoutubeDuration } from "../lib/youtube-media";
 import { AlertCircle, AlignLeft, Unlock, Captions, Check, ChevronDown, ChevronRight, ChevronUp, CircleHelp, Eye, FileText, FileX2, Film, Gauge, GripVertical, Loader2, Lock, Paperclip, Trash2, Upload } from "lucide-react";
 import {
@@ -153,7 +154,7 @@ const CB2_CSS = `
 .cb2-tile{display:flex;align-items:center;gap:14px;width:100%;box-sizing:border-box;background:#fff;border:1px solid rgba(21,21,21,.08);border-radius:12px;text-align:left;color:#18181b;transition:border-color .15s,box-shadow .15s}
 button.cb2-tile{cursor:pointer;font:inherit}
 button.cb2-tile:hover:not(:disabled){border-color:rgba(21,21,21,.2)}
-.cb2-setting{min-height:52px;padding:10px 12px 10px 16px}
+.cb2-setting{min-height:52px;padding:10px 12px 10px 16px}.cb2-group{border:1px solid rgba(21,21,21,.12);border-radius:12px;background:#fff;overflow:hidden}.cb2-group>.cb2-tile,.cb2-group>.cb2-card{border:0;border-radius:0;box-shadow:none;transform:none}.cb2-group>*+*{border-top:1px solid rgba(21,21,21,.10)!important}
 .cb2-ico{display:flex;flex:none;color:rgba(21,21,21,.64)}
 .cb2-row{min-height:60px;gap:10px;padding:8px 10px}
 .cb2-row--lifted{border-color:var(--cb2-accent);box-shadow:0 1px 3px #00000005,0 2px 7px #00000008,0 3px 14px #0000000a,0 7px 29px #0000000d,0 20px 80px #0000000f;transform:scale(1.02);cursor:grabbing}
@@ -2167,7 +2168,7 @@ function LessonRow({
                 await updateLesson(lesson.id, { title });
                 await onChanged();
               })}
-              className="w-full rounded-xl bg-white px-3 py-2.5 text-[14px] font-semibold ring-1 ring-zinc-200 focus:outline-none focus:ring-2 focus:ring-zinc-300"
+              className="w-full h-11 rounded-[10px] border border-solid border-[rgba(21,21,21,.12)] bg-white px-3 text-[14px] font-semibold focus:outline-none focus:border-[rgba(21,21,21,.32)]"
               /* The new quiz's name, selected: the sheet opens on the one
                  field the author came to fill. A bulk drop's guessed filename
                  is selected in the ROW's field now instead - that is where it
@@ -2175,6 +2176,9 @@ function LessonRow({
               selectOnMount={isNew}
             />
 
+            {/* The settings are ONE list with hairlines between them, the way
+                every other window lists its rows, not a stack of cards. */}
+            <div className="cb2-group">
             {/* The row only OPENS the step; the editor itself is step 2. */}
             <SettingRow
               icon={<FileText size={17} aria-hidden="true" />}
@@ -2308,6 +2312,7 @@ function LessonRow({
                 onClick={() => onSetBoundary(isLastFree ? null : lesson.id)}
               />
             )}
+            </div>
           </div>
 
           {lesson.quizId ? (
@@ -2341,15 +2346,15 @@ function LessonRow({
             */}
 
           {/* ── The video ─────────────────────────────────────────────── */}
-          <div className="flex items-center gap-3 rounded-lg bg-zinc-50 px-3 py-2.5">
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white text-zinc-400 shadow-[0_0_0_1px_rgba(0,0,0,0.05)]">
+          <div className="cb2-group flex items-center gap-3 py-2.5 pl-3.5 pr-2.5">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[rgba(21,21,21,.06)] text-[rgba(21,21,21,.64)]">
               <Film size={15} aria-hidden="true" />
             </span>
             <span className="min-w-0 flex-1">
               {video ? (
                 <>
-                  <span className="block truncate text-[12.5px] font-medium">{video.originalName}</span>
-                  <span className="block text-[11px] text-zinc-500">
+                  <span className="block truncate text-[13.5px] font-medium">{video.originalName}</span>
+                  <span className="block text-[12px] text-zinc-500">
                     {durationSeconds !== null ? durationLabel(t, durationSeconds) : t("videoNoDuration")}
                   </span>
                 </>
@@ -2364,7 +2369,10 @@ function LessonRow({
               type="button"
               onClick={() => setVideoPicker(true)}
               disabled={busy}
-              className="shrink-0 rounded-[var(--button-radius,0.5rem)] bg-zinc-900 px-2.5 py-1.5 text-[11.5px] font-semibold text-white border-none cursor-pointer transition-opacity hover:opacity-85 disabled:opacity-40"
+              /* A secondary on a muted fill: the window's primary action is
+                 not "replace the video", so it does not get the dark fill. */
+              className="inline-flex h-8 shrink-0 items-center rounded-[var(--button-radius,8px)] px-3 text-[12.5px] font-medium border-none cursor-pointer transition-opacity hover:opacity-85 disabled:opacity-40"
+              style={secondaryButtonStyle}
             >
               {busy ? <Loader2 size={12} className="animate-spin" aria-hidden="true" /> : (video ? t("replaceVideo") : t("addVideo"))}
             </button>
@@ -2373,9 +2381,9 @@ function LessonRow({
                 type="button"
                 onClick={() => run(async () => { await deleteLessonMedia(video.id); await onChanged(); })}
                 aria-label={t("removeFile")}
-                className="shrink-0 rounded-[var(--button-radius,0.5rem)] border-none bg-transparent p-1.5 text-zinc-400 cursor-pointer hover:bg-zinc-100 hover:text-zinc-700"
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-full border-none bg-transparent text-zinc-400 cursor-pointer hover:bg-zinc-100 hover:text-zinc-700"
               >
-                <Trash2 size={13} aria-hidden="true" />
+                <Trash2 size={15} aria-hidden="true" />
               </button>
             )}
           </div>
@@ -2562,25 +2570,8 @@ function LessonRow({
             * committed by the time Save runs, because pressing a footer button
             * blurs the field first.
             */}
-          <ModalFooter>
-            {isNew ? (
-              <>
-                <ModalButton
-                  disabled={busy}
-                  onClick={discardNewQuiz}
-                >
-                  {t("cancelNewQuiz")}
-                </ModalButton>
-                <ModalButton
-                  tone="primary"
-                  disabled={busy}
-                  onClick={() => { onSettled?.(); setOpen(false); }}
-                >
-                  {t("saveNewQuiz")}
-                </ModalButton>
-              </>
-            ) : (
-              <>
+          {!isNew && (
+            <>
                 {modules && modules.length > 1 && (
                   /*
                     * The shared Select, not a native <select>: the OS popup
@@ -2588,8 +2579,8 @@ function LessonRow({
                     * wheel over the sheet it belongs to. Its list is portalled
                     * above the sheet's layer, so the footer cannot clip it.
                     */
-                  <div className="mr-auto flex min-w-0 items-center gap-2 text-[13px]" style={{ color: "var(--text-color, #18181b)" }}>
-                    <label htmlFor={`move-to-module-${lesson.id}`} className="shrink-0">{t("moveToModule")}</label>
+                  <div className="cb2-group mt-3 flex min-w-0 items-center gap-3 py-2 pl-3.5 pr-2 text-[14px]" style={{ color: "var(--text-color, #18181b)" }}>
+                    <label htmlFor={`move-to-module-${lesson.id}`} className="min-w-0 flex-1">{t("moveToModule")}</label>
                     <Select
                       id={`move-to-module-${lesson.id}`}
                       variant="wizard"
@@ -2612,15 +2603,42 @@ function LessonRow({
                     />
                   </div>
                 )}
-                <ModalButton onClick={() => setOpen(false)}>{t("close")}</ModalButton>
+            </>
+          )}
+          <ModalFooter>
+            {isNew ? (
+              <>
                 <ModalButton
-                  tone="danger"
                   disabled={busy}
-                  icon={<Trash2 size={14} aria-hidden="true" />}
-                  onClick={askDelete}
+                  onClick={discardNewQuiz}
                 >
-                  {lesson.quizId ? t("removeQuiz") : t("removeLesson")}
+                  {t("cancelNewQuiz")}
                 </ModalButton>
+                <ModalButton
+                  tone="primary"
+                  disabled={busy}
+                  onClick={() => { onSettled?.(); setOpen(false); }}
+                >
+                  {t("saveNewQuiz")}
+                </ModalButton>
+              </>
+            ) : (
+              <>
+                {/* Remove on the LEFT, on a muted fill with red words; Close on
+                    the right where the hand rests. The red-filled button now
+                    only appears in the confirm that follows, so a resting
+                    thumb never lands on something that deletes. */}
+                <span className="mr-auto">
+                  <ModalButton
+                    tone="dangerMuted"
+                    disabled={busy}
+                    icon={<Trash2 size={14} aria-hidden="true" />}
+                    onClick={askDelete}
+                  >
+                    {lesson.quizId ? t("removeQuiz") : t("removeLesson")}
+                  </ModalButton>
+                </span>
+                <ModalButton onClick={() => setOpen(false)}>{t("close")}</ModalButton>
               </>
             )}
           </ModalFooter>

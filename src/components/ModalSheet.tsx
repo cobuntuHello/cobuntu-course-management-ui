@@ -230,14 +230,13 @@ export function ModalSheet({
                         <span className="h-1 w-9 rounded-full" style={{ background: "rgba(128,128,128,0.3)" }} />
                     </div>
 
-                    <ModalCloseX onClick={close} label={closeLabel} className="absolute right-4 top-4" />
 
-                    <div className="flex items-center gap-3 px-6 pb-4 pt-5 pr-16">
+                    <div className="flex items-start gap-3 px-6 pb-4 pt-5">
                         {icon && <ModalIconWell>{icon}</ModalIconWell>}
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1 self-center">
                         <h3
-                            className="m-0 text-[16px] font-semibold"
-                            style={{ fontFamily: "var(--heading-font)", color: "var(--text-color)" }}
+                            className="m-0 text-[15px] font-semibold"
+                            style={{ color: "var(--text-color)" }}
                         >
                             {title}
                         </h3>
@@ -247,6 +246,7 @@ export function ModalSheet({
                             </p>
                         )}
                         </div>
+                        <ModalCloseX onClick={close} label={closeLabel} style={{ marginRight: -4, marginTop: -4 }} />
                     </div>
                 </div>
 
@@ -256,7 +256,7 @@ export function ModalSheet({
 
                 {footer && (
                     <div
-                        className="flex gap-2 px-6 pt-4"
+                        className="flex justify-end gap-2 px-6 pt-4"
                         /* Clear of the home indicator when this is a sheet. */
                         style={{ paddingBottom: "calc(1.25rem + env(safe-area-inset-bottom))" }}
                     >
@@ -287,18 +287,19 @@ export function SheetFooterButtons({
 }) {
     return (
         <>
-            {/* Side by side and equally wide, primary on the right where the eye
-                finishes. Stacked, they read as two unrelated decisions. */}
+            {/* Side by side, right-aligned, primary on the right where the eye
+                finishes: the same footer every window has. Not stretched to
+                fill the row. */}
             <button
                 type="button"
                 onClick={onCancel}
                 disabled={busy}
-                className="flex-1 cursor-pointer px-5 py-3 text-[15px] font-medium transition-colors disabled:opacity-50"
+                className="inline-flex h-10 items-center justify-center cursor-pointer px-4 text-[13px] font-medium transition-colors disabled:opacity-50"
                 style={{
                     background: "rgba(128,128,128,0.1)",
                     color: "var(--text-color)",
                     border: "none",
-                    borderRadius: "var(--button-radius, 8px)",
+                    borderRadius: "var(--button-radius, 10px)",
                 }}
             >
                 {cancelLabel}
@@ -307,11 +308,11 @@ export function SheetFooterButtons({
                 type="button"
                 onClick={onConfirm}
                 disabled={confirmDisabled || busy}
-                className="flex-1 cursor-pointer border-none px-5 py-3 text-[15px] font-semibold transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex h-10 items-center justify-center cursor-pointer border-none px-5 text-[13px] font-semibold transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
                 style={{
                     background: "var(--primary-btn-bg, var(--brand-color))",
                     color: "var(--primary-btn-text, var(--brand-contrast, #fff))",
-                    borderRadius: "var(--button-radius, 8px)",
+                    borderRadius: "var(--button-radius, 10px)",
                 }}
             >
                 {confirmLabel}
