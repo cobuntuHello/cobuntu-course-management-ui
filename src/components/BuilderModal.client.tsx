@@ -597,12 +597,12 @@ export function AddCard({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`group flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-2xl border-2 border-dashed border-[#e4d8cc] bg-white text-left text-zinc-900 transition-[transform,border-color] duration-200 [transition-timing-function:cubic-bezier(.3,1.6,.5,1)] hover:-translate-y-0.5 hover:border-[var(--brand-color,#cc8450)] active:translate-y-0 disabled:cursor-default disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:border-[#e4d8cc] ${
+      className={`group flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-[12px] border border-dashed border-black/[.16] bg-white text-left text-zinc-900 transition-[transform,border-color] duration-200 [transition-timing-function:cubic-bezier(.3,1.6,.5,1)] hover:-translate-y-0.5 hover:border-[var(--brand-color,#cc8450)] active:translate-y-0 disabled:cursor-default disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:border-[#e4d8cc] ${
         compact ? "p-3.5" : "px-4 py-3.5"
       } ${className ?? ""}`}
     >
       <span
-        className="grid h-10 w-10 shrink-0 place-items-center rounded-[13px] transition-transform duration-300 group-hover:-rotate-[9deg] group-hover:scale-110 motion-reduce:transition-none"
+        className="grid h-10 w-10 shrink-0 place-items-center rounded-[13px] transition-transform duration-300 group-hover:scale-110 motion-reduce:transition-none"
         style={toneStyle}
         aria-hidden="true"
       >

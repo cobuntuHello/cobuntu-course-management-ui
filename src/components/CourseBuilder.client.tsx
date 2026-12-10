@@ -126,7 +126,7 @@ import { useBusy, WriteFailureProvider } from "../lib/useBusy";
  *    Tailwind shapes with !important (`.cw2-shell input:not(...)`, specificity
  *    0,5,1, and `.cw2-shell .rounded-2xl.bg-zinc-50`). A title field styled by
  *    utilities loses to that and comes out 14px on white instead of a 16px
- *    bold heading on cream. So the fields here repeat their class until they
+ *    semibold heading. So the fields here repeat their class until they
  *    out-rank it (`.cb2-field` x6, 0,6,1), with !important to match, and the
  *    cards avoid the utility pairs the shell targets. Outside the wizard
  *    (the course's own content page) nothing competes and the same rules
@@ -138,56 +138,52 @@ import { useBusy, WriteFailureProvider } from "../lib/useBusy";
  */
 const CB2_CSS = `
 .cb2-card,.cb2-module,.cb2-tile{--cb2-accent:var(--brand-color,#cc8450);--cb2-edge:color-mix(in srgb,var(--cb2-accent) 78%,#000);--cb2-deep:color-mix(in srgb,var(--cb2-accent) 70%,#000);--cb2-tint:color-mix(in srgb,var(--cb2-accent) 14%,#fff);--cb2-wash:color-mix(in srgb,var(--cb2-accent) 8%,#fff);--cb2-halo:color-mix(in srgb,var(--cb2-accent) 11%,#fff)}
-.cb2-card{background:#fff;border:2px solid #efe6dd;border-bottom-width:4px;border-radius:16px;color:#18181b}
-.cb2-panel{border-radius:18px;padding:16px}
-.cb2-module{position:relative;background:#fff;border:2px solid #efe6dd;border-bottom-width:4px;border-radius:22px;padding:14px;color:#18181b;transition:border-color .15s,background-color .15s,box-shadow .15s}
-.cb2-module--target{border-color:var(--cb2-accent);background:var(--cb2-wash);box-shadow:0 0 0 4px var(--cb2-halo)}
+.cb2-card{background:#fff;border:1px solid rgba(21,21,21,.08);border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 1px 4px rgba(0,0,0,.03);color:#18181b}
+.cb2-panel{border-radius:14px;padding:16px}
+.cb2-module{position:relative;background:#fff;border:1px solid rgba(21,21,21,.08);border-radius:14px;padding:14px;color:#18181b;transition:border-color .15s,background-color .15s,box-shadow .15s}
+.cb2-module--target{border-color:var(--cb2-accent);background:var(--cb2-wash);box-shadow:0 0 0 3px var(--cb2-halo)}
 .cb2-head{display:flex;flex-wrap:wrap;align-items:center;column-gap:10px;row-gap:2px}
 @media (min-width:640px){.cb2-head{flex-wrap:nowrap}}
-.cb2-num{flex:none;width:30px;height:30px;border-radius:9px;background:var(--cb2-accent,var(--brand-color,#cc8450));color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 0 var(--cb2-deep,#8f5c38);transform:rotate(-6deg);font-variant-numeric:tabular-nums}
-.cb2-count{flex:none;font-size:12.5px;color:#71717a;font-variant-numeric:tabular-nums;order:9;flex-basis:100%;padding-left:30px}
+.cb2-num{flex:none;width:30px;height:30px;border-radius:999px;background:rgba(21,21,21,.06);color:#151515;font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
+.cb2-count{flex:none;font-size:12.5px;color:rgba(21,21,21,.44);font-variant-numeric:tabular-nums;order:9;flex-basis:100%;padding-left:30px}
 @media (min-width:640px){.cb2-count{order:0;flex-basis:auto;padding-left:0}}
 .cb2-body{display:flex;flex-direction:column;gap:10px;margin-top:14px}
-.cb2-sec{margin:0;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#8a6a52}
+.cb2-sec{margin:0;font-size:12.5px;font-weight:500;color:rgba(21,21,21,.44)}
 .cb2-grip{color:#a1a1aa}
-.cb2-tile{display:flex;align-items:center;gap:14px;width:100%;box-sizing:border-box;background:#fff;border:2px solid #efe6dd;border-bottom-width:4px;border-radius:16px;text-align:left;color:#18181b;transition:transform .2s cubic-bezier(.3,1.6,.5,1),border-color .15s,box-shadow .15s}
+.cb2-tile{display:flex;align-items:center;gap:14px;width:100%;box-sizing:border-box;background:#fff;border:1px solid rgba(21,21,21,.08);border-radius:12px;text-align:left;color:#18181b;transition:border-color .15s,box-shadow .15s}
 button.cb2-tile{cursor:pointer;font:inherit}
-button.cb2-tile:hover:not(:disabled){transform:translateY(-2px);border-color:var(--cb2-accent)}
+button.cb2-tile:hover:not(:disabled){border-color:rgba(21,21,21,.2)}
 .cb2-setting{min-height:52px;padding:10px 12px 10px 16px}
-.cb2-ico{display:flex;flex:none;color:var(--cb2-deep)}
+.cb2-ico{display:flex;flex:none;color:rgba(21,21,21,.64)}
 .cb2-row{min-height:60px;gap:10px;padding:8px 10px}
-.cb2-row--lifted{border-color:var(--cb2-accent);box-shadow:0 18px 36px rgba(60,30,10,.2),0 4px 0 var(--cb2-edge);transform:scale(1.03) rotate(-1deg);cursor:grabbing}
+.cb2-row--lifted{border-color:var(--cb2-accent);box-shadow:0 1px 3px #00000005,0 2px 7px #00000008,0 3px 14px #0000000a,0 7px 29px #0000000d,0 20px 80px #0000000f;transform:scale(1.02);cursor:grabbing}
 .cb2-row--lifted .cb2-grip{color:var(--cb2-accent)}
-.cb2-bub{display:flex;align-items:center;justify-content:center;flex:none;width:40px;height:40px;border-radius:13px;transition:transform .3s cubic-bezier(.3,1.8,.5,1)}
-.cb2-bub--sm{width:34px;height:34px;border-radius:11px}
-.cb2-tilt{transform:rotate(-6deg)}
-.cb2-tone-accent{background:color-mix(in srgb,var(--brand-color,#cc8450) 14%,#fff);color:color-mix(in srgb,var(--brand-color,#cc8450) 78%,#000)}
-.cb2-tone-quiz{background:#e0e7ff;color:#3730a3}
-.cb2-tone-free{background:#dcfce7;color:#15803d}
-.cb2-tone-muted{background:#f4f4f5;color:#71717a}
-.cb2-add{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;padding:14px;background:#fff;border:2px dashed #e4d8cc;border-radius:16px;text-align:left;color:#18181b;transition:transform .2s cubic-bezier(.3,1.6,.5,1),border-color .15s}
-.cb2-add:hover{transform:translateY(-2px);border-color:var(--brand-color,#cc8450)}
-.cb2-add:hover .cb2-bub{transform:rotate(-9deg) scale(1.1)}
-.cb2-add[data-disabled]:hover{transform:none;border-color:#e4d8cc}
+.cb2-bub{display:flex;align-items:center;justify-content:center;flex:none;width:40px;height:40px;border-radius:999px}
+.cb2-bub--sm{width:34px;height:34px;border-radius:999px}
+.cb2-tilt{transform:none}
+.cb2-tone-accent,.cb2-tone-quiz,.cb2-tone-free,.cb2-tone-muted{background:rgba(21,21,21,.06);color:rgba(21,21,21,.64)}
+.cb2-add{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;padding:14px;background:#fff;border:1px dashed rgba(21,21,21,.16);border-radius:12px;text-align:left;color:#18181b;transition:border-color .15s}
+.cb2-add:hover{border-color:rgba(21,21,21,.32)}
+.cb2-add[data-disabled]:hover{transform:none;border-color:rgba(21,21,21,.16)}
 .cb2-add[data-disabled]:hover .cb2-bub{transform:none}
-.cb2-drophint{min-height:60px;box-sizing:border-box;border-radius:16px;border:2px dashed var(--cb2-accent,var(--brand-color,#cc8450));background:color-mix(in srgb,var(--brand-color,#cc8450) 8%,#fff);display:flex;align-items:center;justify-content:center;padding:8px 14px;font-size:13px;font-weight:600;text-align:center;color:color-mix(in srgb,var(--brand-color,#cc8450) 78%,#000)}
+.cb2-drophint{min-height:60px;box-sizing:border-box;border-radius:12px;border:1.5px dashed var(--cb2-accent,var(--brand-color,#cc8450));background:color-mix(in srgb,var(--brand-color,#cc8450) 8%,#fff);display:flex;align-items:center;justify-content:center;padding:8px 14px;font-size:13px;font-weight:600;text-align:center;color:color-mix(in srgb,var(--brand-color,#cc8450) 78%,#000)}
 .cb2-cutline{flex:1;border-top:2px dashed var(--brand-color,#cc8450)}
 .cb2-cutlabel{color:color-mix(in srgb,var(--brand-color,#cc8450) 78%,#000)}
-.cb2-gbtn{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 14px;border:0;border-radius:10px;background:transparent;font:inherit;font-size:14px;font-weight:500;color:#3f3f46;cursor:pointer;transition:background-color .15s}
-.cb2-gbtn:hover:not(:disabled){background:#f4f4f5}
+.cb2-gbtn{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 14px;border:0;border-radius:10px;background:rgba(21,21,21,.04);font:inherit;font-size:14px;font-weight:500;color:#3f3f46;cursor:pointer;transition:background-color .15s}
+.cb2-gbtn:hover:not(:disabled){background:rgba(21,21,21,.08)}
 .cb2-gbtn:disabled{opacity:.4;cursor:default}
 .cb2-gbtn--danger{color:#b91c1c}
 .cb2-gbtn--danger:hover:not(:disabled){background:#fdecec}
 .cb2-move{display:grid;place-items:center;width:34px;height:44px;padding:0;border:0;background:transparent;color:#3f3f46;cursor:pointer}
-.cb2-move>span{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:#f4f4f5;transition:background-color .15s}
-.cb2-move:hover:not(:disabled)>span{background:#ececee}
+.cb2-move>span{display:grid;place-items:center;width:32px;height:32px;border-radius:999px;background:rgba(21,21,21,.06);transition:background-color .15s}
+.cb2-move:hover:not(:disabled)>span{background:rgba(21,21,21,.1)}
 .cb2-move:disabled{color:#a1a1aa;cursor:default}
 .cb2-move:disabled>span{background:transparent}
-input.cb2-field.cb2-field.cb2-field.cb2-field.cb2-field.cb2-field{box-sizing:border-box;border:2px solid #efe6dd!important;background:#fffdfb!important;color:#18181b;padding:0 12px;outline:none!important;box-shadow:none!important;transition:border-color .15s}
+input.cb2-field.cb2-field.cb2-field.cb2-field.cb2-field.cb2-field{box-sizing:border-box;border:1px solid rgba(21,21,21,.12)!important;background:#fff!important;color:#18181b;padding:0 12px;outline:none!important;box-shadow:none!important;transition:border-color .15s}
 input.cb2-field.cb2-field.cb2-field.cb2-field.cb2-field.cb2-field:focus{border-color:var(--brand-color,#cc8450)!important}
-input.cb2-field--module.cb2-field.cb2-field.cb2-field.cb2-field.cb2-field{height:44px;border-radius:12px!important;font-size:16px!important;font-weight:700}
+input.cb2-field--module.cb2-field.cb2-field.cb2-field.cb2-field.cb2-field{height:44px;border-radius:10px!important;font-size:16px!important;font-weight:600}
 input.cb2-field--row.cb2-field.cb2-field.cb2-field.cb2-field.cb2-field{height:40px;border-radius:10px!important;font-size:15px!important;font-weight:600}
-@media (prefers-reduced-motion:reduce){.cb2-module,.cb2-tile,.cb2-add,.cb2-bub{transition:none!important}.cb2-row--lifted{transform:none}button.cb2-tile:hover,.cb2-add:hover{transform:none}}
+@media (prefers-reduced-motion:reduce){.cb2-module,.cb2-tile,.cb2-add,.cb2-bub{transition:none!important}.cb2-row--lifted{transform:none}}
 `;
 
 
@@ -618,7 +614,7 @@ function DropZone({
                     : `rounded-[var(--button-radius,1rem)] border-[1.5px] px-5 py-9 text-center ${
                           over
                               ? "bg-[rgba(0,0,0,0.03)]"
-                              : "border-zinc-300 bg-zinc-50/70 hover:border-zinc-400 hover:-translate-y-0.5 hover:bg-white hover:shadow-[0_10px_24px_-18px_rgba(60,40,30,0.55)] active:translate-y-0"
+                              : "border-zinc-300 bg-zinc-50/70 hover:border-zinc-400 hover:bg-white hover:shadow-[0_10px_24px_-18px_rgba(60,40,30,0.55)]"
                       }`
             } ${disabled ? "opacity-50" : "cursor-pointer"}`}
             /*
@@ -843,7 +839,7 @@ export function AddVideoLessonModal({
                         one of them. */}
                     <div className="my-4 flex items-center gap-3" aria-hidden="true">
                         <span className="h-px flex-1" style={{ background: "rgba(128,128,128,0.2)" }} />
-                        <span className="text-[11.5px] font-medium uppercase tracking-wide" style={{ color: "var(--text-color)", opacity: 0.45 }}>
+                        <span className="text-[12.5px] font-medium" style={{ color: "var(--text-color)", opacity: 0.45 }}>
                             {t("addVideoOr")}
                         </span>
                         <span className="h-px flex-1" style={{ background: "rgba(128,128,128,0.2)" }} />
@@ -1375,7 +1371,7 @@ function MediaRow({
       </span>
       <span className="min-w-0 flex-1 truncate text-[12px]">{media.originalName}</span>
       {meta && (
-        <span className="shrink-0 rounded px-1.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-zinc-500 bg-zinc-100">
+        <span className="shrink-0 rounded px-1.5 py-0.5 text-[12.5px] font-medium text-zinc-500 bg-zinc-100">
           {meta}
         </span>
       )}
