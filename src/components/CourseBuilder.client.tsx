@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { ModalSheet, SheetFooterButtons } from "./ModalSheet";
 import { secondaryButtonStyle } from "./ModalClose";
 import { readYoutubeDuration } from "../lib/youtube-media";
-import { AlertCircle, AlignLeft, Unlock, Captions, Check, ChevronDown, ChevronRight, ChevronUp, CircleHelp, Eye, FileText, FileX2, Film, Gauge, GripVertical, Loader2, Lock, Paperclip, Trash2, Upload } from "lucide-react";
+import { AlertCircle, AlignLeft, Unlock, Captions, Check, ChevronDown, ChevronRight, ChevronUp, CircleHelp, ClipboardList, Eye, FileText, FileX2, Film, Gauge, GripVertical, Loader2, Lock, Paperclip, Trash2, Upload } from "lucide-react";
 import {
   DndContext,
   KeyboardSensor,
@@ -75,6 +75,8 @@ import {
 } from "../lib/outlineDrag";
 import { durationLabel } from "../lib/courseRuntime";
 import { createQuiz } from "../lib/api-learning-quizzes";
+import { createAssignment } from "../lib/api-learning-assignments";
+import { AssignmentPanel } from "./AssignmentEditor.client";
 import {
   QuestionTypePicker,
   QuizMarkingEditor,
@@ -162,7 +164,7 @@ button.cb2-tile:hover:not(:disabled){border-color:rgba(21,21,21,.2)}
 .cb2-bub{display:flex;align-items:center;justify-content:center;flex:none;width:40px;height:40px;border-radius:999px}
 .cb2-bub--sm{width:34px;height:34px;border-radius:999px}
 .cb2-tilt{transform:none}
-.cb2-tone-accent,.cb2-tone-quiz,.cb2-tone-free,.cb2-tone-muted{background:rgba(21,21,21,.06);color:rgba(21,21,21,.64)}
+.cb2-tone-accent,.cb2-tone-quiz,.cb2-tone-assignment,.cb2-tone-free,.cb2-tone-muted{background:rgba(21,21,21,.06);color:rgba(21,21,21,.64)}
 .cb2-add{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;padding:14px;background:#fff;border:1px dashed rgba(21,21,21,.16);border-radius:12px;text-align:left;color:#18181b;transition:border-color .15s}
 .cb2-add:hover{border-color:rgba(21,21,21,.32)}
 .cb2-add[data-disabled]:hover{transform:none;border-color:rgba(21,21,21,.16)}
@@ -1455,6 +1457,8 @@ function LessonRow({
   const t = useTranslations("learning.builder");
   const tq = useTranslations("learning.quiz");
   const { busy, run } = useBusy();
+  /** T-520: homework. A lesson is a video lesson, a quiz or an assignment. */
+  const assignment = lesson.assignment ?? null;
   const captionRef = useRef<HTMLInputElement>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   /* 0-100 while a file moves, null when nothing is moving. An 86MB upload
@@ -1873,13 +1877,15 @@ function LessonRow({
             * for a lesson that is so far just a title.
             */}
           <span
-            className={`cb2-bub cb2-bub--sm ${lesson.quizId ? "cb2-tone-quiz" : "cb2-tone-accent"}`}
+            className={`cb2-bub cb2-bub--sm ${lesson.quizId ? "cb2-tone-quiz" : assignment ? "cb2-tone-assignment" : "cb2-tone-accent"}`}
             aria-hidden="true"
           >
             {/* Two kinds, because a section holds two kinds. A lesson with
                 no video yet is still a lesson - its status says the video is
                 missing - not a third sort of thing. */}
-            {lesson.quizId ? <CircleHelp size={17} strokeWidth={1.9} /> : <Film size={17} strokeWidth={1.9} />}
+            {lesson.quizId ? <CircleHelp size={17} strokeWidth={1.9} />
+              : assignment ? <ClipboardList size={17} strokeWidth={1.9} />
+                : <Film size={17} strokeWidth={1.9} />}
           </span>
 
         {/*
@@ -1902,7 +1908,7 @@ function LessonRow({
              with, which is already translated everywhere; a separate "Quiz
              title" string would be a new key in 24 files saying the same
              thing. */
-          placeholder={lesson.quizId ? t("newQuiz") : t("lessonTitle")}
+          placeholder={lesson.quizId ? t("newQuiz") : assignment ? t("newAssignment") : t("lessonTitle")}
           onCommit={(title) => title && run(async () => {
             await updateLesson(lesson.id, { title });
             await onChanged();
@@ -1930,7 +1936,7 @@ function LessonRow({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          aria-label={lesson.quizId ? t("editQuiz") : t("editLesson")}
+          aria-label={lesson.quizId ? t("editQuiz") : assignment ? t("editAssignment") : t("editLesson")}
           /*
            * One line, on every width.
            *
@@ -1975,7 +1981,7 @@ function LessonRow({
             */}
           {/* Plain grey words, not a tinted pill: the v2 look keeps colour for
               the icon tiles, so a status reads as a status and not a badge. */}
-          {lesson.quizId ? null : busy ? (
+          {lesson.quizId || assignment ? null : busy ? (
             <span className="shrink-0 text-[12.5px] font-medium" style={{ color: "#95681a" }}>
               {t("uploading")}
             </span>
@@ -2046,11 +2052,12 @@ function LessonRow({
           icon={
             step.k === "description" ? <AlignLeft />
               : step.k === "marking" ? <Gauge />
-                : lesson.quizId || isNew || step.k !== "root" ? <CircleHelp /> : <FileText />
+                : assignment ? <ClipboardList />
+                  : lesson.quizId || isNew || step.k !== "root" ? <CircleHelp /> : <FileText />
           }
           title={
             step.k === "description"
-              ? lesson.quizId ? t("quizDescriptionTitle") : t("lessonDescriptionTitle")
+              ? lesson.quizId ? t("quizDescriptionTitle") : assignment ? t("assignmentInstructionsTitle") : t("lessonDescriptionTitle")
               : step.k === "marking"
                 ? tq("gatingTitle")
                 : step.k === "pickType"
@@ -2069,8 +2076,8 @@ function LessonRow({
                        headed "Edit quiz" above a Save button describes the
                        wrong action. Only the root step changes: the question
                        and marking steps are the same screens either way. */
-                    : isNew ? t("addQuiz")
-                      : lesson.quizId ? t("editQuiz") : t("editLesson")
+                    : isNew ? (assignment ? t("addAssignment") : t("addQuiz"))
+                      : lesson.quizId ? t("editQuiz") : assignment ? t("editAssignment") : t("editLesson")
           }
           /* A new quiz is DISCARDED by the X and by Escape, exactly as it is
              by Cancel - only Save adds it. See `discardNewQuiz`. */
@@ -2185,7 +2192,7 @@ function LessonRow({
               label={
                 lesson.description
                   ? t("descriptionLabel")
-                  : lesson.quizId ? t("addQuizDescription") : t("addLessonDescription")
+                  : lesson.quizId ? t("addQuizDescription") : assignment ? t("addAssignmentInstructions") : t("addLessonDescription")
               }
               preview={lesson.description ? plainSnippet(lesson.description) : undefined}
               done={!!lesson.description}
@@ -2329,6 +2336,10 @@ function LessonRow({
             ) : (
               <p className="m-0 mt-3 text-[13px] opacity-50">{tq("loading")}</p>
             )
+          ) : assignment ? (
+            /* Homework has no video: its body is the workbook and how it is
+               finished. The instructions are the Description row above. */
+            <AssignmentPanel assignment={assignment} busy={busy} run={run} onChanged={onChanged} />
           ) : (
         <div className="mt-3">
           {/*
@@ -2634,7 +2645,7 @@ function LessonRow({
                   icon={<Trash2 size={14} aria-hidden="true" />}
                   onClick={askDelete}
                 >
-                  {lesson.quizId ? t("removeQuiz") : t("removeLesson")}
+                  {lesson.quizId ? t("removeQuiz") : assignment ? t("removeAssignment") : t("removeLesson")}
                 </ModalButton>
                 <ModalButton onClick={() => setOpen(false)}>{t("close")}</ModalButton>
               </>
@@ -2647,11 +2658,13 @@ function LessonRow({
 
       {confirmDelete && (
         <ConfirmModal
-          title={lesson.quizId ? t("removeQuizConfirmTitle") : t("removeLessonConfirmTitle")}
+          title={lesson.quizId ? t("removeQuizConfirmTitle") : assignment ? t("removeAssignmentConfirmTitle") : t("removeLessonConfirmTitle")}
           body={lesson.quizId
             ? t("removeQuizConfirmBody", { title: lesson.title })
-            : t("removeLessonConfirmBody", { title: lesson.title })}
-          confirmLabel={lesson.quizId ? t("removeQuiz") : t("removeLesson")}
+            : assignment
+              ? t("removeAssignmentConfirmBody", { title: lesson.title })
+              : t("removeLessonConfirmBody", { title: lesson.title })}
+          confirmLabel={lesson.quizId ? t("removeQuiz") : assignment ? t("removeAssignment") : t("removeLesson")}
           cancelLabel={t("cancelDescription")}
           busy={busy}
           /* No, so put back whatever raising this took away. */
@@ -3292,6 +3305,22 @@ export function CourseBuilder({
     [run, refresh, t],
   );
 
+  /**
+   * The same, for homework (T-520). It shares `newQuizLessonId` because the
+   * row's "just created" behaviour is identical: it opens itself, and only
+   * Save keeps it.
+   */
+  const addAssignment = useCallback(
+    (resolveSectionId: () => Promise<string>) => run(async () => {
+      const sectionId = await resolveSectionId();
+      const created = await createLesson(sectionId, { title: t("newAssignment") });
+      await createAssignment(created.id, {});
+      await refresh();
+      setNewQuizLessonId(created.id);
+    }),
+    [run, refresh, t],
+  );
+
   /*
    * ── What counts as a syllabus ──────────────────────────────────────────
    *
@@ -3891,6 +3920,15 @@ export function CourseBuilder({
               tone="quiz"
               onClick={() => void addQuiz(() => materialiseFirstSection())}
             />
+            <AddCard
+              compact
+              title={t("addAssignment")}
+              hint={t("addAssignmentHint")}
+              disabled={busy}
+              busy={busy}
+              tone="quiz"
+              onClick={() => void addAssignment(() => materialiseFirstSection())}
+            />
           </div>
           </div>
         </div>
@@ -4224,6 +4262,15 @@ export function CourseBuilder({
               busy={busy}
               tone="quiz"
               onClick={() => void addQuiz(async () => section.id)}
+            />
+            <AddCard
+              compact
+              title={t("addAssignment")}
+              hint={t("addAssignmentHint")}
+              disabled={busy}
+              busy={busy}
+              tone="quiz"
+              onClick={() => void addAssignment(async () => section.id)}
             />
           </div>
 

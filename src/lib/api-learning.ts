@@ -67,7 +67,34 @@ export interface CourseLesson {
    * `getQuiz`, which 404s for anyone who has not bought the course.
    */
   quiz?: CourseLessonQuiz | null;
+  /**
+   * The assignment on this lesson, or null (T-520). Optional for the same
+   * reason as `quiz`: a core that predates the field sends nothing.
+   */
+  assignment?: CourseLessonAssignment | null;
   media: CourseLessonMedia[];
+}
+
+/**
+ * An assignment as the SYLLABUS describes it to this viewer.
+ *
+ * `workbookUrl` is null while the lesson is locked for them (`hasWorkbook`
+ * still says one exists). `submission` is the viewer's own, never anyone else's.
+ */
+export interface CourseLessonAssignment {
+  id: string;
+  mode: "SUBMIT" | "MARK_DONE";
+  workbookUrl: string | null;
+  workbookTitle: string | null;
+  hasWorkbook: boolean;
+  submission: {
+    id: string;
+    linkUrl: string | null;
+    file: { name: string; size: number; mimeType: string } | null;
+    submittedAt: string;
+  } | null;
+  /** Whether this viewer may send work (false on a preview of a course they do not have). */
+  canSubmit?: boolean;
 }
 
 /**
