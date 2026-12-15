@@ -35,9 +35,17 @@ import {
 export function AssignmentPlayer({
   assignment,
   onSubmitted,
+  canSubmit = true,
 }: {
   assignment: CourseLessonAssignment;
   onSubmitted?: (submission: AssignmentSubmission) => void;
+  /**
+   * False on a free preview the viewer has not got the course for: they can
+   * read the instructions and open the workbook, but sending work needs the
+   * course (the server refuses it otherwise), so the form gives way to a line
+   * saying so instead of failing on Submit.
+   */
+  canSubmit?: boolean;
 }) {
   const t = useTranslations("learning.assignment");
   const locale = useLocale();
@@ -50,7 +58,7 @@ export function AssignmentPlayer({
   const fileRef = useRef<HTMLInputElement>(null);
 
   const copyUrl = googleCopyUrl(assignment.workbookUrl);
-  const showForm = assignment.mode === "SUBMIT" && (!submission || replacing);
+  const showForm = canSubmit && assignment.mode === "SUBMIT" && (!submission || replacing);
   const canSend = !!file || link.trim() !== "";
 
   const pickFile = (f: File | undefined) => {
@@ -291,6 +299,10 @@ export function AssignmentPlayer({
             </div>
           </div>
         </section>
+      )}
+
+      {!canSubmit && assignment.mode === "SUBMIT" && (
+        <p className="m-0 text-sm opacity-70" data-testid="assignment-preview-note">{t("previewNote")}</p>
       )}
 
       {/* An error that happened outside the form (opening a sent file). */}

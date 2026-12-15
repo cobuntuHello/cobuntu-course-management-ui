@@ -847,6 +847,7 @@
       "uploadFile": "Upload a file (PDF, document or picture, up to 4 MB)",
       "removeFile": "Remove file",
       "submit": "Submit assignment",
+      "previewNote": "Get the course to send your work back.",
       "submitHint": "Submitting completes this lesson. You can replace it later.",
       "cancelReplace": "Keep what I sent",
       "submittedTitle": "Submitted",
