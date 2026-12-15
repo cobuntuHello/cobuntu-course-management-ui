@@ -180,7 +180,7 @@ describe("the learner's assignment", () => {
   });
 
   it("on a free preview, shows the workbook but asks for the course instead of a form", () => {
-    render(withIntl(<AssignmentPlayer assignment={asg()} canSubmit={false} />));
+    render(withIntl(<AssignmentPlayer assignment={asg({ canSubmit: false })} />));
     expect(screen.queryByRole("button", { name: "Submit assignment" })).toBeNull();
     expect(screen.getByTestId("assignment-preview-note").textContent).toBe("Get the course to send your work back.");
   });

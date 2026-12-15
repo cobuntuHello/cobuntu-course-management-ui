@@ -93,6 +93,8 @@ export interface CourseLessonAssignment {
     file: { name: string; size: number; mimeType: string } | null;
     submittedAt: string;
   } | null;
+  /** Whether this viewer may send work (false on a preview of a course they do not have). */
+  canSubmit?: boolean;
 }
 
 /**

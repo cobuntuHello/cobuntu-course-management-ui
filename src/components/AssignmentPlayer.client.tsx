@@ -35,18 +35,17 @@ import {
 export function AssignmentPlayer({
   assignment,
   onSubmitted,
-  canSubmit = true,
 }: {
   assignment: CourseLessonAssignment;
   onSubmitted?: (submission: AssignmentSubmission) => void;
-  /**
+}) {
+  /*
    * False on a free preview the viewer has not got the course for: they can
    * read the instructions and open the workbook, but sending work needs the
    * course (the server refuses it otherwise), so the form gives way to a line
-   * saying so instead of failing on Submit.
+   * saying so instead of failing on Submit. Absent (an older core) means try.
    */
-  canSubmit?: boolean;
-}) {
+  const canSubmit = assignment.canSubmit ?? true;
   const t = useTranslations("learning.assignment");
   const locale = useLocale();
   const [submission, setSubmission] = useState(assignment.submission);
