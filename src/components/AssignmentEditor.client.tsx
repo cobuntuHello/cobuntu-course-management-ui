@@ -27,7 +27,7 @@ export function AssignmentPanel({
   assignment: CourseLessonAssignment;
   busy: boolean;
   /** The sheet's busy wrapper, so a failed write is reported like every other. */
-  run: (fn: () => Promise<void>) => Promise<void> | void;
+  run: (fn: () => Promise<unknown>) => Promise<unknown> | void;
   onChanged: () => Promise<void>;
 }) {
   const t = useTranslations("learning.assignment");
