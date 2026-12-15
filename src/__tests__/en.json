@@ -848,12 +848,12 @@
       "removeFile": "Remove file",
       "submit": "Submit assignment",
       "previewNote": "Get the course to send your work back.",
-      "submitHint": "Submitting completes this lesson. You can replace it later.",
+      "submitHint": "This completes the lesson. You can replace it later.",
       "cancelReplace": "Keep what I sent",
       "submittedTitle": "Submitted",
       "submittedOn": "Sent {date}. This lesson is complete.",
       "whatYouSent": "What you sent",
-      "replace": "Replace submission",
+      "replace": "Replace what I sent",
       "fileTooLarge": "That file is larger than 4 MB. Send a link to it instead.",
       "sendFailed": "Your work could not be sent. Try again.",
       "openFailed": "That file could not be opened. Try again.",
@@ -866,7 +866,16 @@
       "noneYet": "Nobody has sent this yet.",
       "nothingToSend": "Marked as done, nothing to send",
       "openLink": "Open their link",
-      "learnerFallback": "A learner"
+      "learnerFallback": "A learner",
+      "stepCopy": "Make your copy of the workbook",
+      "stepOpen": "Open the workbook",
+      "stepSendTo": "Send your work to {name}",
+      "linkLabelCopy": "Link to your copy",
+      "attachFile": "Attach a file instead",
+      "sendHint": "Paste the link, or attach a PDF, document or picture (up to 4 MB).",
+      "sendTo": "Send to {name}",
+      "sentTo": "Sent to {name}",
+      "sentMeta": "{date} · Lesson complete"
     }
   },
   "marketplace": {

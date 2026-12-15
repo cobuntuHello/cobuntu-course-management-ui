@@ -154,14 +154,55 @@ describe("the learner's assignment", () => {
   it("sends a link, then shows what was sent and tells the player", async () => {
     const onSubmitted = vi.fn();
     render(withIntl(<AssignmentPlayer assignment={asg()} onSubmitted={onSubmitted} />));
-    fireEvent.change(screen.getByLabelText("Link to your work"), { target: { value: " https://docs.google.com/my-copy " } });
+    fireEvent.change(screen.getByLabelText("Link to your copy"), { target: { value: " https://docs.google.com/my-copy " } });
     fireEvent.click(screen.getByRole("button", { name: "Submit assignment" }));
 
     await waitFor(() => expect(submitAssignmentLink).toHaveBeenCalledWith("asg-1", "https://docs.google.com/my-copy"));
     expect(await screen.findByText("Submitted")).toBeTruthy();
     expect(screen.getByText("https://docs.google.com/my-copy")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Replace submission" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Replace what I sent" })).toBeTruthy();
     expect(onSubmitted).toHaveBeenCalledTimes(1);
+  });
+
+  it("names the host in the steps, the button and the sent card", async () => {
+    render(withIntl(<AssignmentPlayer assignment={asg()} hostName="Mare" />));
+    expect(screen.getByText("Make your copy of the workbook")).toBeTruthy();
+    expect(screen.getByText("Send your work to Mare")).toBeTruthy();
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+    fireEvent.change(screen.getByLabelText("Link to your copy"), { target: { value: "https://docs.google.com/document/d/mine/edit" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send to Mare" }));
+    expect(await screen.findByText("Sent to Mare")).toBeTruthy();
+    expect(screen.getByText(/Lesson complete/)).toBeTruthy();
+    expect(screen.queryByText("Make your copy of the workbook")).toBeNull();
+  });
+
+  it("keeps Send disabled until there is a link or a file", () => {
+    render(withIntl(<AssignmentPlayer assignment={asg()} hostName="Mare" />));
+    const sendBtn = screen.getByRole("button", { name: "Send to Mare" }) as HTMLButtonElement;
+    expect(sendBtn.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Link to your copy"), { target: { value: "https://x.example/doc" } });
+    expect(sendBtn.disabled).toBe(false);
+  });
+
+  it("attaches a file from the paperclip in place of the link, and sends it", async () => {
+    render(withIntl(<AssignmentPlayer assignment={asg()} />));
+    expect(screen.getByRole("button", { name: "Attach a file instead" })).toBeTruthy();
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    const pdf = new File(["x"], "mi-tarea.pdf", { type: "application/pdf" });
+    fireEvent.change(input, { target: { files: [pdf] } });
+    expect(screen.getByTestId("assignment-file-chip").textContent).toBe("mi-tarea.pdf");
+    expect(screen.queryByLabelText("Link to your copy")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Submit assignment" }));
+    await waitFor(() => expect(submitAssignmentFile).toHaveBeenCalledWith("asg-1", pdf));
+  });
+
+  it("a published Google Doc gets the Docs mark and Open, but no Make a copy", () => {
+    const pub = "https://docs.google.com/document/d/e/2PACX-1vTPtU3Xu/pub";
+    render(withIntl(<AssignmentPlayer assignment={asg({ workbookUrl: pub })} />));
+    expect(screen.queryByRole("link", { name: /Make a copy/ })).toBeNull();
+    expect(screen.getByText("Open the workbook")).toBeTruthy();
+    expect(screen.getByText("Google Docs")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Open/ }).getAttribute("href")).toBe(pub);
   });
 
   it("refuses a file over 4 MB without uploading it", () => {
