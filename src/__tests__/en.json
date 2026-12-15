@@ -861,7 +861,7 @@
       "loadFailed": "Submissions could not be loaded.",
       "retry": "Try again",
       "emptyTitle": "No assignments yet",
-      "emptyBody": "Add an assignment to a module in Content, and what people send shows up here.",
+      "emptyBody": "Add an assignment to a module in Syllabus, and what people send shows up here.",
       "sentCount": "{count, plural, =0 {Nobody has sent it yet} one {# sent} other {# sent}}",
       "noneYet": "Nobody has sent this yet.",
       "nothingToSend": "Marked as done, nothing to send",
