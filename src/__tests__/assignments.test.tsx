@@ -34,6 +34,8 @@ vi.mock("../lib/api-learning-authoring", () => ({
   updateLesson: vi.fn(), deleteLesson: vi.fn(), uploadLessonMedia: vi.fn(), uploadCourseFile: vi.fn(),
   updateSection: vi.fn(), deleteSection: vi.fn(), deleteLessonMedia: vi.fn(), reorderSections: vi.fn(),
   reorderLessons: vi.fn(), moveLesson: vi.fn(), setPreviewBoundary: vi.fn(), linkLessonVideo: vi.fn(),
+  getSyllabusVisibility: vi.fn(async () => ({ syllabusPublic: true })),
+  setSyllabusVisibility: vi.fn(async () => ({ syllabusPublic: true })),
 }));
 vi.mock("../lib/api-learning-quizzes", () => ({
   createQuiz: vi.fn(), getQuizAsAuthor: vi.fn(), updateQuiz: vi.fn(), deleteQuiz: vi.fn(),

@@ -136,6 +136,24 @@ export function setPreviewBoundary(productId: string, lastFreeLessonId: string |
   );
 }
 
+/**
+ * Who can read the syllabus (T-524): `true` is everyone, `false` is only people
+ * the lessons unlock for. Everyone else gets the counts and the free previews;
+ * the server does the hiding, so this is the whole of the client's part.
+ */
+export function getSyllabusVisibility(productId: string) {
+  return apiClient<{ syllabusPublic: boolean }>(
+    `/api/courses/${encodeURIComponent(productId)}/syllabus-visibility`,
+  );
+}
+
+export function setSyllabusVisibility(productId: string, syllabusPublic: boolean) {
+  return apiClient<{ syllabusPublic: boolean }>(
+    `/api/courses/${encodeURIComponent(productId)}/syllabus-visibility`,
+    { method: "PUT", body: JSON.stringify({ syllabusPublic }) },
+  );
+}
+
 /* ── Lesson media ─────────────────────────────────────────────────────────── */
 
 /**

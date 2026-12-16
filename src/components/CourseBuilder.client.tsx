@@ -56,6 +56,8 @@ import {
   reorderLessons,
   reorderSections,
   setPreviewBoundary,
+  getSyllabusVisibility,
+  setSyllabusVisibility,
   updateLesson,
   updateSection,
   uploadLessonMedia,
@@ -2737,6 +2739,7 @@ function PreviewPanel({
   onFirstLesson,
   onFirstSection,
   onRemove,
+  footer,
 }: {
   previews: number;
   /** The free part's length in SECONDS - formatted here, not by the caller. */
@@ -2747,6 +2750,8 @@ function PreviewPanel({
   onFirstLesson: () => void;
   onFirstSection: () => void;
   onRemove: () => void;
+  /** The syllabus visibility row (T-524): the same question, "what can a visitor see before buying". */
+  footer?: React.ReactNode;
 }) {
   const t = useTranslations("learning.builder");
   const set = previews > 0;
@@ -2834,6 +2839,83 @@ function PreviewPanel({
           )}
         </div>
       )}
+      {footer && (
+        /* A hairline, not a second card: both rows answer what a visitor sees before buying. */
+        <div className="mt-3.5 border-t pt-2.5" style={{ borderColor: "rgba(128,128,128,0.18)" }}>
+          {footer}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Who can read the syllabus (T-524), as one quiet row: an eye, what the switch
+ * means right now, and the switch.
+ *
+ * On (the default) every visitor reads module and lesson titles, as courses
+ * always have. Off, someone the lessons do not unlock for sees only the counts
+ * and the free previews; the server withholds the rest, so the hint names
+ * exactly what they WILL see rather than describing a blur.
+ *
+ * A switch rather than two option cards: it is one yes/no fact about the
+ * course, and it should sit quietly beside the free preview it relates to.
+ */
+export function SyllabusVisibilityRow({
+  isPublic,
+  modules,
+  lessons,
+  runtime,
+  busy,
+  onChange,
+}: {
+  isPublic: boolean;
+  modules: number;
+  lessons: number;
+  /** Already formatted, e.g. "25h 42m". */
+  runtime: string;
+  busy: boolean;
+  onChange: (next: boolean) => void;
+}) {
+  const t = useTranslations("learning.builder");
+  const hint = isPublic
+    ? t("syllabusVisibilityOn")
+    : lessons > 0
+      ? t("syllabusVisibilityOff", { modules, lessons, runtime })
+      : t("syllabusVisibilityOffEmpty");
+  return (
+    <div className="flex min-h-11 items-center gap-3">
+      <span
+        className="flex h-8 w-8 flex-none items-center justify-center rounded-full"
+        style={{ background: "rgba(128,128,128,0.12)" }}
+        aria-hidden="true"
+      >
+        <Eye size={16} strokeWidth={1.8} />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-px">
+        <b className="text-[14px] font-semibold">{t("syllabusVisibilityTitle")}</b>
+        <span className="text-[12.5px] leading-snug text-zinc-500">{hint}</span>
+      </span>
+      {/* 44px of tap area around a 40x24 track. */}
+      <button
+        type="button"
+        role="switch"
+        aria-checked={isPublic}
+        aria-label={t("syllabusVisibilityTitle")}
+        disabled={busy}
+        onClick={() => onChange(!isPublic)}
+        className="flex h-11 w-11 flex-none cursor-pointer items-center justify-center border-none bg-transparent p-0 disabled:opacity-40"
+      >
+        <span
+          className="relative block h-6 w-10 rounded-full transition-colors"
+          style={{ background: isPublic ? "var(--primary-btn-bg, var(--brand-color))" : "rgba(128,128,128,0.3)" }}
+        >
+          <span
+            className="absolute top-[3px] h-[18px] w-[18px] rounded-full bg-white shadow-sm transition-[left]"
+            style={{ left: isPublic ? 19 : 3 }}
+          />
+        </span>
+      </button>
     </div>
   );
 }
@@ -3230,6 +3312,19 @@ export function CourseBuilder({
    * than rendering a lie somebody can click.
    */
   const [loaded, setLoaded] = useState(false);
+  /*
+   * Who can read the syllabus (T-524). Null until the server answers, and it
+   * stays null if that read fails: no switch is better than one showing a
+   * guess, because flipping a guessed "on" could hide a syllabus by mistake.
+   */
+  const [syllabusPublic, setSyllabusPublicState] = useState<boolean | null>(null);
+  useEffect(() => {
+    let alive = true;
+    getSyllabusVisibility(productId)
+      .then((r) => { if (alive) setSyllabusPublicState(r.syllabusPublic); })
+      .catch(() => { /* fail soft: the row stays hidden, see above */ });
+    return () => { alive = false; };
+  }, [productId]);
   const [loadError, setLoadError] = useState(false);
   /**
    * A 404 here means something specific and nameable: the community cannot
@@ -3403,6 +3498,14 @@ export function CourseBuilder({
   /** Files somebody dropped that were not videos, named so they can be moved. */
   const [rejected, setRejected] = useState<string[]>([]);
 
+  /* Flips at once and saves; a refused save flips back and shows the usual banner. */
+  const changeSyllabusVisibility = async (next: boolean) => {
+    const before = syllabusPublic;
+    setSyllabusPublicState(next);
+    const ok = await run(async () => { await setSyllabusVisibility(productId, next); });
+    if (!ok) setSyllabusPublicState(before);
+  };
+
   const applyBoundary = (lastFreeId: string | null) => run(async () => {
     await setPreviewBoundary(productId, lastFreeId);
     await refresh();
@@ -3475,6 +3578,18 @@ export function CourseBuilder({
       quizzes,
     };
   }, [sections]);
+
+  /* Rendered inside the Free preview card, or alone while the course is empty. */
+  const visibilityRow = syllabusPublic === null ? null : (
+    <SyllabusVisibilityRow
+      isPublic={syllabusPublic}
+      modules={sections.length}
+      lessons={summary.lessons}
+      runtime={durationLabel(t, summary.seconds)}
+      busy={busy}
+      onChange={changeSyllabusVisibility}
+    />
+  );
 
   /**
    * Drop onto the empty state, with nowhere to put the lessons yet.
@@ -3841,7 +3956,13 @@ export function CourseBuilder({
             }
           }}
           onRemove={() => applyBoundary(null)}
+          footer={visibilityRow}
         />
+      )}
+
+      {/* Before there is a Free preview card to sit in (an empty course), the row stands alone. */}
+      {loaded && sections.length === 0 && visibilityRow && (
+        <div className="cb2-card cb2-panel">{visibilityRow}</div>
       )}
 
       {loaded && sections.length === 0 && (

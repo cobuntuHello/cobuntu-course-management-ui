@@ -71,6 +71,8 @@ vi.mock("../lib/api-learning-authoring", () => ({
     reorderSections: vi.fn(),
     reorderLessons: vi.fn(),
     setPreviewBoundary: (...a: Parameters<typeof setPreviewBoundary>) => setPreviewBoundary(...a),
+    getSyllabusVisibility: vi.fn(async () => ({ syllabusPublic: true })),
+    setSyllabusVisibility: vi.fn(async () => ({ syllabusPublic: true })),
 }));
 
 /*
