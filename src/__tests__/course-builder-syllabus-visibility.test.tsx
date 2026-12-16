@@ -141,6 +141,28 @@ describe("the syllabus visibility switch", () => {
     await waitFor(() => expect(screen.getByRole("switch").getAttribute("aria-checked")).toBe("true"));
   });
 
+  it("draws its track as an SVG, out of reach of the create form's switch CSS", async () => {
+    // The app's themed create form paints every `[role="switch"] > span`
+    // white !important (it styles the shadcn thumb). A span track vanished
+    // in the wizard; nothing under this switch may be a direct span child.
+    getCourseContentClient.mockResolvedValue(ONE_LESSON);
+    getSyllabusVisibility.mockResolvedValue({ syllabusPublic: true });
+    mount();
+
+    const sw = await screen.findByRole("switch");
+    expect(sw.querySelectorAll(":scope > span")).toHaveLength(0);
+    // jsdom may not model `fill` on style; fall back to the raw attribute.
+    const fillOf = () => {
+      const rect = sw.querySelector('[data-testid="syllabus-switch-track"] rect') as SVGRectElement;
+      return rect.style.getPropertyValue("fill") || rect.getAttribute("style") || "";
+    };
+    expect(fillOf()).toContain("--primary-btn-bg");
+
+    fireEvent.click(sw);
+    await waitFor(() => expect(sw.getAttribute("aria-checked")).toBe("false"));
+    expect(fillOf()).toContain("128");
+  });
+
   it("draws no switch when the setting cannot be read", async () => {
     getCourseContentClient.mockResolvedValue(ONE_LESSON);
     getSyllabusVisibility.mockRejectedValue(new Error("offline"));
