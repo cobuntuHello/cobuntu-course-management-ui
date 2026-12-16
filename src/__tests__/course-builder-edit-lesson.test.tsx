@@ -35,6 +35,8 @@ vi.mock("../lib/api-learning-authoring", () => ({
   uploadLessonMedia: (...a: Parameters<typeof uploadLessonMedia>) => uploadLessonMedia(...a),
   linkLessonVideo: (...a: Parameters<typeof linkLessonVideo>) => linkLessonVideo(...a),
   setPreviewBoundary: (...a: Parameters<typeof setPreviewBoundary>) => setPreviewBoundary(...a),
+  getSyllabusVisibility: vi.fn(async () => ({ syllabusPublic: true })),
+  setSyllabusVisibility: vi.fn(async () => ({ syllabusPublic: true })),
 }));
 vi.mock("../lib/api-learning-quizzes", () => ({
   createQuiz: vi.fn(), getQuizAsAuthor: vi.fn(async () => ({ questions: [] })), updateQuiz: vi.fn(),

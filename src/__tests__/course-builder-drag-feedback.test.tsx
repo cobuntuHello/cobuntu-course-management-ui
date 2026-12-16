@@ -50,6 +50,8 @@ vi.mock("../lib/api-learning-authoring", () => ({
   moveLesson: (...a: Parameters<typeof moveLesson>) => moveLesson(...a),
   setPreviewBoundary: vi.fn(),
   linkLessonVideo: vi.fn(),
+  getSyllabusVisibility: vi.fn(async () => ({ syllabusPublic: true })),
+  setSyllabusVisibility: vi.fn(async () => ({ syllabusPublic: true })),
 }));
 
 vi.mock("../lib/api-learning-quizzes", () => ({

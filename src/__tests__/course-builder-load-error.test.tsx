@@ -31,6 +31,8 @@ vi.mock("../lib/api-learning-authoring", () => ({
   reorderLessons: vi.fn(),
   setPreviewBoundary: vi.fn(),
   linkLessonVideo: vi.fn(),
+  getSyllabusVisibility: vi.fn(async () => ({ syllabusPublic: true })),
+  setSyllabusVisibility: vi.fn(async () => ({ syllabusPublic: true })),
 }));
 
 vi.mock("../lib/api-learning-quizzes", () => ({

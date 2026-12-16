@@ -37,6 +37,8 @@ vi.mock("../lib/api-learning-authoring", () => ({
   moveLesson: (...a: Parameters<typeof moveLesson>) => moveLesson(...a),
   setPreviewBoundary: (...a: Parameters<typeof setPreviewBoundary>) => setPreviewBoundary(...a),
   linkLessonVideo: vi.fn(),
+  getSyllabusVisibility: vi.fn(async () => ({ syllabusPublic: true })),
+  setSyllabusVisibility: vi.fn(async () => ({ syllabusPublic: true })),
 }));
 
 /* Left real, these reach the suite's un-mocked `fetch` and the rejection
