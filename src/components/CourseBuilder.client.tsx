@@ -2906,15 +2906,27 @@ export function SyllabusVisibilityRow({
         onClick={() => onChange(!isPublic)}
         className="flex h-11 w-11 flex-none cursor-pointer items-center justify-center border-none bg-transparent p-0 disabled:opacity-40"
       >
-        <span
-          className="relative block h-6 w-10 rounded-full transition-colors"
-          style={{ background: isPublic ? "var(--primary-btn-bg, var(--brand-color))" : "rgba(128,128,128,0.3)" }}
-        >
-          <span
-            className="absolute top-[3px] h-[18px] w-[18px] rounded-full bg-white shadow-sm transition-[left]"
-            style={{ left: isPublic ? 19 : 3 }}
+        {/* Drawn as an SVG, not spans: the app's themed create form paints
+            every `[role="switch"] > span` white (it styles the shadcn thumb),
+            which hid a span track in the wizard. An SVG matches no such rule. */}
+        <svg width="40" height="24" viewBox="0 0 40 24" aria-hidden="true" data-testid="syllabus-switch-track">
+          <rect
+            width="40"
+            height="24"
+            rx="12"
+            style={{
+              fill: isPublic ? "var(--primary-btn-bg, var(--brand-color))" : "rgba(128,128,128,0.3)",
+              transition: "fill 150ms",
+            }}
           />
-        </span>
+          <circle
+            cx="12"
+            cy="12"
+            r="9"
+            fill="#ffffff"
+            style={{ transform: `translateX(${isPublic ? 16 : 0}px)`, transition: "transform 150ms" }}
+          />
+        </svg>
       </button>
     </div>
   );
