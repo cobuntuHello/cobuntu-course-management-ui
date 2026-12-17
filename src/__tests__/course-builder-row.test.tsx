@@ -257,6 +257,31 @@ describe("a lesson's name is editable on the row", () => {
   });
 });
 
+describe("what a row says about its lesson (T-530)", () => {
+  it("shows the lesson's description under its title, as plain text", async () => {
+    await mount([section([lesson({ description: "<p>Layout, <b>timing</b> and the small details guests notice.</p>" })])]);
+    const r = screen.getByDisplayValue("Throwing a cylinder").closest("li") as HTMLElement;
+    expect(within(r).getByTestId("lesson-row-description").textContent).toBe("Layout, timing and the small details guests notice.");
+  });
+
+  it("shows nothing under the title when the lesson has no description", async () => {
+    await mount([section([lesson()])]);
+    const r = screen.getByDisplayValue("Throwing a cylinder").closest("li") as HTMLElement;
+    expect(within(r).queryByTestId("lesson-row-description")).toBeNull();
+  });
+
+  it("labels a quiz and an assignment, where a video shows its length", async () => {
+    await mount([section([
+      lesson({ id: "lq", title: "Module check", quizId: "quiz-1" }),
+      lesson({ id: "la", title: "Plan your first dinner", assignment: { id: "as-1", mode: "SUBMIT", workbookUrl: null, workbookTitle: null } } as Partial<CourseLesson>),
+    ])]);
+    const q = screen.getByDisplayValue("Module check").closest("li") as HTMLElement;
+    const a = screen.getByDisplayValue("Plan your first dinner").closest("li") as HTMLElement;
+    expect(within(q).getByTestId("lesson-row-kind").textContent).toBe("Quiz");
+    expect(within(a).getByTestId("lesson-row-kind").textContent).toBe("Assignment");
+  });
+});
+
 describe("how long a lesson is", () => {
   /*
    * Scoped to the ROW, not to the page. The builder also prints the whole

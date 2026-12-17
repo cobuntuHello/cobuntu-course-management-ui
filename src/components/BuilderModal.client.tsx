@@ -634,7 +634,7 @@ export function AddCard({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`group flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-[12px] border border-dashed border-black/[.16] bg-white text-left text-zinc-900 transition-[border-color] duration-150 hover:border-black/[.32] disabled:cursor-default disabled:opacity-50 disabled:hover:border-black/[.16] ${
+      className={`cb2-addcard group flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-[12px] border border-dashed border-black/[.16] bg-white text-left text-zinc-900 transition-[border-color] duration-150 hover:border-black/[.32] disabled:cursor-default disabled:opacity-50 disabled:hover:border-black/[.16] ${
         compact ? "p-3.5" : "px-4 py-3.5"
       } ${className ?? ""}`}
     >

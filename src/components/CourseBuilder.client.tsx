@@ -189,6 +189,24 @@ input.cb2-field.cb2-field.cb2-field.cb2-field.cb2-field.cb2-field:focus{border-c
 input.cb2-field--module.cb2-field.cb2-field.cb2-field.cb2-field.cb2-field{height:44px;border-radius:10px!important;font-size:16px!important;font-weight:600}
 input.cb2-field--row.cb2-field.cb2-field.cb2-field.cb2-field.cb2-field{height:40px;border-radius:10px!important;font-size:15px!important;font-weight:600}
 @media (prefers-reduced-motion:reduce){.cb2-module,.cb2-tile,.cb2-add,.cb2-bub{transition:none!important}.cb2-row--lifted{transform:none}}
+.cb2-lessondesc{font-size:12.5px;line-height:1.4;color:rgba(21,21,21,.6);padding:0 2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* The clean look (T-530). The wizard puts .cw2-clean on its root and on <body>, which also turns --brand-color into ink,
+   so everything below is neutral and follows the community's own text and background colours: white label. */
+.cw2-clean .cb2-module{background:transparent;border:1px solid transparent;border-radius:14px;padding:0;box-shadow:none}
+.cw2-clean .cb2-module--target{border-color:var(--cb2-accent);background:var(--cb2-wash);box-shadow:0 0 0 3px var(--cb2-halo);padding:14px}
+.cw2-clean .cb2-num{background:var(--text-color,#18181b);color:var(--bg-color,#fff)}
+.cw2-clean .cb2-tile,.cw2-clean .cb2-add,.cw2-clean .cb2-addcard{background:linear-gradient(180deg,var(--bg-color,#fff) 0%,color-mix(in srgb,var(--text-color,#18181b) 3.5%,var(--bg-color,#fff)) 100%)!important;border:1px solid color-mix(in srgb,var(--text-color,#18181b) 11%,transparent)!important;border-radius:14px!important;box-shadow:0 1px 0 color-mix(in srgb,var(--bg-color,#fff) 70%,#fff) inset,0 1px 2px rgba(24,24,27,.07),0 6px 14px -6px rgba(24,24,27,.14)!important;transition:box-shadow .15s ease,border-color .15s ease}
+.cw2-clean button.cb2-tile:hover:not(:disabled),.cw2-clean .cb2-add:hover,.cw2-clean .cb2-addcard:hover:not(:disabled){border-color:rgba(24,24,27,.22)!important;box-shadow:0 1px 0 color-mix(in srgb,var(--bg-color,#fff) 70%,#fff) inset,0 2px 4px rgba(24,24,27,.09),0 10px 20px -8px rgba(24,24,27,.20)!important}
+.cw2-clean .cb2-row--lifted{border-color:rgba(24,24,27,.3)!important}
+.cw2-clean .cb2-group>.cb2-tile{box-shadow:none!important;border:0!important;border-radius:0!important;background:transparent!important}
+.cw2-clean input.cb2-field.cb2-field.cb2-field.cb2-field.cb2-field.cb2-field{background-color:color-mix(in srgb,var(--text-color,#18181b) 2.5%,var(--bg-color,#fff))!important;border:1px solid rgba(24,24,27,.18)!important;padding-right:38px!important;background-repeat:no-repeat!important;background-position:right 12px center!important;background-size:15px 15px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z'/%3E%3C/svg%3E")!important;box-shadow:0 1px 0 rgba(255,255,255,.9) inset!important}
+.cw2-clean input.cb2-field.cb2-field.cb2-field.cb2-field.cb2-field.cb2-field:focus{border-color:var(--text-color,#18181b)!important;box-shadow:0 0 0 3px rgba(24,24,27,.08)!important}
+.cw2-clean .cb2-add,.cw2-clean .cb2-addcard{flex-direction:column;align-items:flex-start;gap:10px;padding:14px 14px 15px;border-style:solid!important}
+.cw2-clean .cb2-add .cb2-bub,.cw2-clean .cb2-addcard>span:first-child{width:30px;height:30px;border-radius:999px;background:linear-gradient(180deg,#3a3a40,#18181b)!important;color:#fff!important;box-shadow:0 2px 4px rgba(24,24,27,.28)}
+.cw2-clean .cb2-addcard--primary{flex-direction:row!important;align-items:center!important;justify-content:center;gap:10px;min-height:54px;background:linear-gradient(180deg,#3a3a40,#18181b)!important;border:0!important;color:#fff!important}
+.cw2-clean .cb2-addcard--primary>span:first-child{width:auto;height:auto;background:transparent!important;box-shadow:none}
+.cw2-clean .cb2-addcard--primary span{color:#fff!important}
+.cw2-clean .cb2-addcard--primary span span.text-zinc-500{display:none}
 `;
 
 
@@ -1904,6 +1922,7 @@ function LessonRow({
           * Smaller and only semibold: a lesson title is not a chapter
           * heading, and it sits inside one.
           */}
+        <span className="cb2-lessoncol flex min-w-0 flex-1 flex-col gap-1.5">
         <InlineText
           value={lesson.title}
           /* A quiz's empty-name placeholder is the name it was created
@@ -1934,6 +1953,12 @@ function LessonRow({
            */
           className="cb2-field cb2-field--row min-w-0 flex-1"
         />
+          {/* The one-line description sits under the title, read-only: it is edited in the lesson's own
+              window ("Add notes for this lesson"). Absent when the lesson has none. */}
+          {lesson.description ? (
+            <span className="cb2-lessondesc" data-testid="lesson-row-description">{plainSnippet(lesson.description, 120)}</span>
+          ) : null}
+        </span>
 
         <button
           type="button"
@@ -1983,7 +2008,13 @@ function LessonRow({
             */}
           {/* Plain grey words, not a tinted pill: the v2 look keeps colour for
               the icon tiles, so a status reads as a status and not a badge. */}
-          {lesson.quizId || assignment ? null : busy ? (
+          {lesson.quizId || assignment ? (
+            <span className="shrink-0 text-[12.5px] font-medium text-zinc-500" data-testid="lesson-row-kind">
+              {lesson.quizId
+                ? (t.has("rowKindQuiz") ? t("rowKindQuiz") : "Quiz")
+                : (t.has("rowKindAssignment") ? t("rowKindAssignment") : "Assignment")}
+            </span>
+          ) : busy ? (
             <span className="shrink-0 text-[12.5px] font-medium" style={{ color: "#95681a" }}>
               {t("uploading")}
             </span>
@@ -4469,7 +4500,7 @@ export function CourseBuilder({
           to a list the author cannot see the rest of. */}
       {loaded && (
         <AddCard
-          className="mt-1.5"
+          className="cb2-addcard--primary mt-1.5"
           title={t("addSection")}
           hint={t("addSectionHint")}
           disabled={busy}
