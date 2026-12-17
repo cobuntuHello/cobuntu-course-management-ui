@@ -148,7 +148,7 @@ export function ModalIconWell({ children }: { children: ReactNode }) {
   return (
     <span
       aria-hidden
-      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full [&_svg]:h-5 [&_svg]:w-5"
+      className="cb2-win-well flex h-10 w-10 shrink-0 items-center justify-center rounded-full [&_svg]:h-5 [&_svg]:w-5"
       style={{ color: "color-mix(in srgb, currentColor 64%, transparent)", background: "color-mix(in srgb, currentColor 10%, transparent)" }}
     >
       {children}
@@ -233,7 +233,7 @@ export function BuilderModal({
        * grows the sheet past the viewport, and on mobile the backdrop is
        * `fixed`, so the page behind it cannot scroll to reach the rest either.
        */
-      panelClassName={`sm:max-w-[520px] flex flex-col ${
+      panelClassName={`cb2-win sm:max-w-[520px] flex flex-col ${
         stepKey
           ? "h-[88vh] sm:h-auto sm:min-h-[min(85vh,620px)] sm:max-h-[88vh]"
           : "max-h-[88vh] sm:max-h-[85vh]"
@@ -244,7 +244,7 @@ export function BuilderModal({
           that padding. Three attempts to fix the heading-to-input spacing by
           growing this number alone failed, because the number was never what
           was wrong. */}
-      <div className="shrink-0 px-5 pb-5 pt-2 sm:pt-5">
+      <div className="cb2-win-head shrink-0 px-5 pb-5 pt-2 sm:pt-5">
         {/* No back crumb here. A two-step sheet's way back lives in the
             footer next to Save, because that is the other half of the same
             decision and it is where the hand already is. A crumb here was a
@@ -255,10 +255,10 @@ export function BuilderModal({
           <div className="min-w-0 flex-1 self-center">
             {/* The body font at 15px/600, the same title every window has; the
                 community's display face is for its pages, not its windows. */}
-            <h2 className="m-0 text-[15px] font-semibold leading-snug">
+            <h2 className="cb2-win-title m-0 text-[15px] font-semibold leading-snug">
               {title}
             </h2>
-            {subtitle && <p className="m-0 mt-0.5 text-[13px] leading-relaxed opacity-60">{subtitle}</p>}
+            {subtitle && <p className="cb2-win-sub m-0 mt-0.5 text-[13px] leading-relaxed opacity-60">{subtitle}</p>}
           </div>
           {/* Desktop only: a phone sheet closes by its grabber, a swipe or the
               backdrop, and the corner is a stretch for a thumb. */}
@@ -304,7 +304,7 @@ export function BuilderModal({
           * ceiling, and only then does `min-h-0` let this box shrink and start
           * scrolling.
           */
-        className="flex min-h-0 flex-auto flex-col overflow-y-auto px-5 pt-1.5 pb-0"
+        className="cb2-win-body flex min-h-0 flex-auto flex-col overflow-y-auto px-5 pt-1.5 pb-0"
       >
         <MoreBelowContext.Provider value={moreBelow}>
         {stepKey ? (
@@ -386,7 +386,7 @@ export function ModalFooter({ children }: { children: ReactNode }) {
   const moreBelow = useContext(MoreBelowContext);
   return (
     <div
-      className={`sticky bottom-0 -mx-5 mt-auto flex flex-wrap items-center justify-end gap-2 border-none px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] transition-shadow duration-200 ${
+      className={`cb2-win-foot sticky bottom-0 -mx-5 mt-auto flex flex-wrap items-center justify-end gap-2 border-none px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] transition-shadow duration-200 ${
         moreBelow ? "shadow-[0_-10px_18px_-14px_rgba(24,24,27,0.55)]" : ""
       }`}
       /*
@@ -449,7 +449,7 @@ export function ModalButton({
       disabled={disabled}
       /* The window footer button every package shares: h-10, 13px, side by
          side and never stretched. */
-      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-[var(--button-radius,10px)] px-4 text-[13px] font-medium cursor-pointer transition-opacity hover:opacity-90 disabled:opacity-40"
+      className={`cb2-btn cb2-btn--${tone} inline-flex h-10 items-center justify-center gap-1.5 rounded-[var(--button-radius,10px)] px-4 text-[13px] font-medium cursor-pointer transition-opacity hover:opacity-90 disabled:opacity-40`}
       style={style}
     >
       {icon}
@@ -537,7 +537,7 @@ export function ChoiceCard({
       aria-checked={selected}
       disabled={disabled}
       onClick={onSelect}
-      className="flex w-full items-start gap-3 border-[1.5px] border-solid p-3.5 text-left transition-colors cursor-pointer disabled:opacity-50"
+      className="cb2-choice flex w-full items-start gap-3 border-[1.5px] border-solid p-3.5 text-left transition-colors cursor-pointer disabled:opacity-50"
       style={{
         /*
          * The community's CARD radius, not a fixed rounded-xl and not

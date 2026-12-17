@@ -207,6 +207,32 @@ input.cb2-field--row.cb2-field.cb2-field.cb2-field.cb2-field.cb2-field{height:40
 .cw2-clean .cb2-addcard--primary>span:first-child{width:auto;height:auto;background:transparent!important;box-shadow:none}
 .cw2-clean .cb2-addcard--primary span{color:#fff!important}
 .cw2-clean .cb2-addcard--primary span span.text-zinc-500{display:none}
+/* Windows (lesson, quiz, assignment, descriptions, remove): the approved clean-look window, T-531 */
+.cw2-clean .cb2-win{background:#f7f7f8!important;border-radius:16px!important;box-shadow:0 0 0 1px rgba(24,24,27,.06),0 24px 60px -12px rgba(24,24,27,.30)!important;color:#18181b}
+@media (min-width:640px){.cw2-clean .cb2-win{max-width:600px!important}}
+.cw2-clean .cb2-win .cb2-win-head{padding-left:28px;padding-right:28px}
+.cw2-clean .cb2-win .cb2-win-head>div{flex-wrap:wrap}
+.cw2-clean .cb2-win .cb2-win-well{width:52px!important;height:52px!important;background:#ececee!important;color:#3f3f46!important}
+.cw2-clean .cb2-win .cb2-win-well svg{width:24px!important;height:24px!important}
+.cw2-clean .cb2-win .cb2-win-title{font-size:22px!important;font-weight:700!important;letter-spacing:-.01em;margin-top:4px!important}
+.cw2-clean .cb2-win .cb2-win-sub{font-size:14px!important;line-height:1.5!important;color:#52525b!important;opacity:1!important;margin-top:6px!important}
+.cw2-clean .cb2-win .cb2-win-body{padding-left:28px!important;padding-right:28px!important}
+.cw2-clean .cb2-win .cb2-win-foot{background:#fff!important;margin-left:-28px!important;margin-right:-28px!important;padding:16px 28px!important;border-top:1px solid rgba(24,24,27,.06)!important;border-radius:0 0 16px 16px}
+.cw2-clean .cb2-win .cb2-btn{height:44px!important;border-radius:10px!important;padding:0 20px!important;font-size:14px!important;font-weight:500!important;box-shadow:0 1px 0 #fff inset,0 1px 2px rgba(24,24,27,.08),0 4px 10px -4px rgba(24,24,27,.14)}
+.cw2-clean .cb2-win .cb2-btn--primary,.cw2-clean .cb2-win .cb2-btn--danger{background:linear-gradient(180deg,#2c2c31,#18181b)!important;color:#fff!important;border:none!important;font-size:15px!important;font-weight:600!important;padding:0 28px!important;box-shadow:0 1px 0 rgba(255,255,255,.18) inset,0 2px 4px rgba(24,24,27,.22),0 8px 16px -8px rgba(24,24,27,.4)}
+.cw2-clean .cb2-win .cb2-btn--dangerMuted{background:#fff!important;color:#3f3f46!important;border:1px solid rgba(24,24,27,.12)!important}
+.cw2-clean .cb2-win input:not([type=checkbox]):not([type=radio]):not([role=switch]):not([type=range]):not([type=file]),.cw2-clean .cb2-win textarea,.cw2-clean .cb2-win select{background:#fff!important;border:1px solid #e4e4e7!important;border-radius:8px!important;color:#18181b}
+.cw2-clean .cb2-win input[type=text],.cw2-clean .cb2-win input[type=url],.cw2-clean .cb2-win input:not([type]){min-height:46px;font-weight:500}
+.cw2-clean .cb2-win input:focus,.cw2-clean .cb2-win textarea:focus{border-color:#18181b!important;box-shadow:0 0 0 3px rgba(24,24,27,.08)!important;outline:none!important}
+.cw2-clean .cb2-win .cb2-setting{min-height:60px;border-radius:14px!important;padding:10px 14px 10px 16px;gap:14px}
+.cw2-clean .cb2-win .cb2-setting .cb2-ico{width:34px;height:34px;border-radius:999px;background:#f4f4f5;color:#3f3f46;align-items:center;justify-content:center}
+.cw2-clean .cb2-win .cb2-setting .cb2-set-t{font-size:14.5px!important;font-weight:500!important;color:#18181b!important}
+.cw2-clean .cb2-win .cb2-setting .cb2-set-s{font-size:12.5px!important;color:#71717a!important}
+.cw2-clean .cb2-win .cb2-choice{background:linear-gradient(180deg,#fff,#f8f8f8)!important;border:1px solid rgba(24,24,27,.09)!important;border-radius:14px!important;box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 1px 2px rgba(24,24,27,.07),0 6px 14px -6px rgba(24,24,27,.14)}
+.cw2-clean .cb2-win .cb2-choice[aria-checked=true]{border:2px solid #18181b!important;background:#fff!important}
+.cw2-clean .cb2-win .cb2-choice[aria-checked=true]>span:first-child{background:#18181b!important;border-color:#18181b!important}
+.cw2-clean .cb2-win .rounded-xl.border,.cw2-clean .cb2-win .rounded-2xl.border,.cw2-clean .cb2-win .rounded-lg.border{border-radius:14px!important;border:1px solid rgba(24,24,27,.09)!important;box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 1px 2px rgba(24,24,27,.07),0 6px 14px -6px rgba(24,24,27,.14);background:#fff}
+.cw2-clean .cb2-win .cb2-addcard{border-radius:14px!important}
 `;
 
 
@@ -1024,10 +1050,10 @@ function SettingRow({
         <span className="cb2-ico">{icon}</span>
       )}
       <span className="min-w-0 flex-1">
-        <span className={`block truncate text-[15px] font-medium ${done ? "text-zinc-900" : "text-zinc-600"}`}>
+        <span className={`cb2-set-t block truncate text-[15px] font-medium ${done ? "text-zinc-900" : "text-zinc-600"}`}>
           {label}
         </span>
-        {preview && <span className="block truncate text-[13px] text-zinc-500">{preview}</span>}
+        {preview && <span className="cb2-set-s block truncate text-[13px] text-zinc-500">{preview}</span>}
       </span>
       <ChevronRight
         size={16}
