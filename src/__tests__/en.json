@@ -700,6 +700,8 @@
       "addAssignment": "Add an assignment",
       "addAssignmentHint": "Homework people send you",
       "newAssignment": "New assignment",
+      "rowKindQuiz": "Quiz",
+      "rowKindAssignment": "Assignment",
       "editAssignment": "Edit assignment",
       "removeAssignment": "Remove assignment",
       "removeAssignmentConfirmTitle": "Remove this assignment?",
