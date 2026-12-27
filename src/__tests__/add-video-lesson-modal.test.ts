@@ -128,49 +128,14 @@ describe("the two sources live in one dialog", () => {
 });
 
 describe("the sheet is a sheet, not a modal wearing a handle", () => {
-    it("drags down and dismisses on distance OR speed", () => {
-        /*
-         * Distance alone punishes a flick, which is how most people actually
-         * dismiss a sheet: a short, fast push should close it even though it
-         * never travelled far.
-         */
-        expect(sheet).toContain("onTouchStart");
-        expect(sheet).toContain("onTouchMove");
-        expect(sheet).toMatch(/drag > DISMISS_DISTANCE \|\| velocity > DISMISS_VELOCITY/);
-    });
-
-    it("never lifts off the bottom edge", () => {
-        // A sheet dragged UP leaves a gap under it with nothing to show.
-        expect(sheet).toContain("Math.max(0, e.touches[0].clientY - start.current.y)");
-    });
-
-    it("turns the transition off while a finger is down", () => {
-        // Otherwise the panel lags the thumb by the animation duration, and the
-        // drag reads as broken rather than smooth.
-        expect(sheet).toContain('transition: dragging ? "none"');
-    });
-
-    it("only the header is a drag surface", () => {
-        /*
-         * A sheet whose whole body drags fights every scrollable thing inside
-         * it, and the fight is invisible: the content scrolls a little, the
-         * sheet moves a little, neither does what the thumb asked.
-         */
-        const grip = sheet.slice(sheet.indexOf('className="touch-none"'));
-        expect(grip.indexOf("onTouchStart")).toBeLessThan(grip.indexOf("overflow-y-auto"));
-    });
-
-    it("animates from a state the element was actually in", () => {
-        // A transition cannot run from a state never painted, so the panel is
-        // mounted one frame before it is shown.
-        expect(sheet).toContain("requestAnimationFrame(() => requestAnimationFrame(() => setShown(true)))");
-    });
-
-    it("honours prefers-reduced-motion by zeroing the duration", () => {
-        // Not by removing the state machine: the open/close path must be the
-        // same code in both cases, or one of them rots unnoticed.
-        expect(sheet).toContain('matchMedia("(prefers-reduced-motion: reduce)")');
-        expect(sheet).toContain("const duration = reduced ? 0 : ANIM_MS;");
+    it("moves, drags and closes through the shared hook", () => {
+        // The drag, the slide, Escape, the page lock and reduced motion are
+        // useSheet's, tested where it lives. Here: that this window uses it,
+        // and that nothing closes it by going round the slide out.
+        expect(sheet).toContain("useSheet({ open, onClose, busy })");
+        expect(sheet).toContain("ref={panelRef}");
+        expect(sheet).toContain("<ModalCloseX onClick={close}");
+        expect(sheet).not.toContain("onClick={onClose}");
     });
 
     it("is a sheet on a phone and a modal on a desktop", () => {
@@ -186,15 +151,6 @@ describe("the sheet is a sheet, not a modal wearing a handle", () => {
         // Side by side and right-aligned, never stretched across the row.
         expect(sheet).toContain('className="flex justify-end gap-2 px-6 pt-4"');
         expect(sheet).not.toContain("flex-1 cursor-pointer px-5 py-3");
-    });
-
-    it("locks the page behind it", () => {
-        // On iOS the page scrolls under the sheet and the sheet appears to
-        // drift, which reads as the drag misbehaving.
-        // Through the shared lock: body overflow:hidden alone is ignored by
-        // iOS Safari for touch scrolling. scroll-lock.test.tsx covers it live.
-        expect(sheet).toContain("useScrollLock(mounted);");
-        expect(sheet).not.toContain("document.body.style.overflow");
     });
 
     it("escapes the blurred header's containing block", () => {
