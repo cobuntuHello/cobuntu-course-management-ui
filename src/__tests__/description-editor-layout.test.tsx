@@ -57,4 +57,9 @@ describe("plainSnippet (the description row's preview)", () => {
     expect(plainSnippet("Meet @[Stella Marie Viereck](user:bb05b515_x).\n![](https://x.test/a.png)\nBring water."))
       .toBe("Meet @Stella Marie Viereck. Bring water.");
   });
+
+  it("leaves no markdown marks behind", async () => {
+    const { plainSnippet } = await import("../components/CourseBuilder.client");
+    expect(plainSnippet("## Week one\n- Layout, **timing** and _details_")).toBe("Week one Layout, timing and details");
+  });
 });

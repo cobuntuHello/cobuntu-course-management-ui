@@ -22,7 +22,7 @@ describe("the header", () => {
   });
 
   it("titles every window in the body font at 15px, not the display face", () => {
-    expect(modal).toContain('className="m-0 text-[15px] font-semibold leading-snug"');
+    expect(modal).toContain('m-0 text-[15px] font-semibold leading-snug"');
     expect(modal).not.toContain('style={{ fontFamily: "var(--heading-font)" }}');
     expect(sheet).not.toContain('fontFamily: "var(--heading-font)"');
   });

@@ -39,7 +39,7 @@ import { AddCard, BuilderModal, ChoiceCard, ConfirmModal, ModalButton, ModalFoot
    is only a re-export of this one (T-321), and going through it tied this
    package to whichever pmui its lockfile happened to pin (0.71.0, which
    predates the export, so tsc and the description tests failed here). */
-import { MarkdownEditor, richTextToPlain, Select } from "@cobuntu/management-ui-shared";
+import { MarkdownEditor, htmlToPlainText, Select } from "@cobuntu/management-ui-shared";
 import type { SelectOption } from "@cobuntu/management-ui-shared";
 import { markdownIsEmpty } from "../lib/markdownIsEmpty";
 import { isVideoFile } from "../lib/isVideoFile";
@@ -1065,26 +1065,12 @@ function SettingRow({
 }
 
 /**
- * The first line of a rich-text value, as plain text, for a row's preview.
- *
- * The stored value is HTML, so putting it in a row verbatim would print the
- * tags. Entities are decoded for the handful Quill actually emits rather than
- * through a DOM parse: this runs for every section and lesson on every render,
- * and it must not depend on `document` when the page renders on the server.
+ * The start of a description as plain text, for a row's preview: no markdown
+ * marks, no tags, a mention as @Name, images dropped. The shared helper does
+ * not touch `document`, so it is safe in the server render.
  */
 export function plainSnippet(html: string, max = 90): string {
-  // Descriptions are markdown now: a mention reads as @Name and an image
-  // disappears, rather than their stored syntax.
-  const text = richTextToPlain(html)
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&nbsp;|&#160;/gi, " ")
-    .replace(/&amp;/gi, "&")
-    .replace(/&lt;/gi, "<")
-    .replace(/&gt;/gi, ">")
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;|&apos;/gi, "'")
-    .replace(/\s+/g, " ")
-    .trim();
+  const text = htmlToPlainText(html);
   return text.length > max ? `${text.slice(0, max).trimEnd()}...` : text;
 }
 
