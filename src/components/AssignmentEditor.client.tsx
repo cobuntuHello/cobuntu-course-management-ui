@@ -61,7 +61,7 @@ export function AssignmentPanel({
   const urlId = `assignment-workbook-url-${assignment.id}`;
   const titleId = `assignment-workbook-title-${assignment.id}`;
   const field =
-    "h-11 w-full rounded-[10px] border border-solid border-[rgba(21,21,21,.12)] bg-white px-3 text-[14px] focus:outline-none focus:border-[rgba(21,21,21,.32)]";
+    "h-11 w-full rounded-[10px] border border-solid border-[color-mix(in_srgb,var(--mg-ink,#151515)_12%,transparent)] bg-white px-3 text-[14px] focus:outline-none focus:border-[color-mix(in_srgb,var(--mg-ink,#151515)_32%,transparent)]";
 
   return (
     <div className="mt-3 flex flex-col gap-4" data-testid="assignment-panel">

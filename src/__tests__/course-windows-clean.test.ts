@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { lightLook } from "@cobuntu/management-ui-shared";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -12,7 +13,8 @@ const read = (f: string) => readFileSync(join(__dirname, "..", "components", f),
 const modal = read("BuilderModal.client.tsx");
 const builder = read("CourseBuilder.client.tsx");
 const css = builder.slice(builder.indexOf("const CB2_CSS = `"), builder.indexOf("`;", builder.indexOf("const CB2_CSS = `")));
-const winRules = css.slice(css.indexOf("/* Windows (lesson, quiz"));
+// Read as a light community sees it: the colours are names now, with these values as fallbacks (ENG-006).
+const winRules = lightLook(css.slice(css.indexOf("/* Windows (lesson, quiz")));
 
 describe("course builder windows, clean look (T-531)", () => {
   it("the shared modal carries a hook for every part the look styles", () => {

@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { lightLook } from "@cobuntu/management-ui-shared";
 import { readFileSync } from "fs";
 import { join } from "path";
 import en from "./en.json";
@@ -18,8 +19,9 @@ import en from "./en.json";
  *    They will play, but learners on phones will wait longer to start.
  *    Exporting at 1080p would look the same for most of them."
  */
+// Read as a light community sees it: the colours are names now, with these values as fallbacks (ENG-006).
 const src = () =>
-    readFileSync(join(__dirname, "..", "components/CourseBuilder.client.tsx"), "utf8");
+    lightLook(readFileSync(join(__dirname, "..", "components/CourseBuilder.client.tsx"), "utf8"));
 const builder = (en as any).learning.builder;
 
 describe("every upload notice is one component", () => {
