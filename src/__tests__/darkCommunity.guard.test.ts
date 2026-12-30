@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { NAMED_COLOURS, findFixedColours } from "@cobuntu/management-ui-shared";
+import { NAMED_COLOURS, findFixedColours, findUnmarkedWindows } from "@cobuntu/management-ui-shared";
 
 /*
  * [ENG-006] The syllabus editor was unreadable on a dark community: white
@@ -36,5 +36,16 @@ describe("[ENG-006] readable on a dark community", () => {
         .map((m) => `${file}: ${m[0]}`),
     );
     expect([...new Set(problems)]).toEqual([]);
+  });
+});
+
+describe("[ENG-007] a window stands out from a dark page", () => {
+  // On a black community a window was black on black. The markers are how the
+  // community app lifts it; the shared package's src/theme/windows.ts has the rule.
+  it("every window and the layer behind it are marked", () => {
+    const hits = files(SRC)
+      .filter((f) => f.endsWith(".tsx"))
+      .flatMap((f) => findUnmarkedWindows(readFileSync(f, "utf8")).map((h) => `${relative(SRC, f)}:${h.line}  ${h.found}`));
+    expect(hits, "Mark the window, or say why it is not one with a `not-a-window:` comment").toEqual([]);
   });
 });
