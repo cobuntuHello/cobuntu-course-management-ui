@@ -438,9 +438,9 @@ export function ModalButton({
     tone === "danger"
       ? { background: "#b91c1c", color: "#fff", border: "none" }
       : tone === "dangerMuted"
-        ? { ...secondaryButtonStyle, color: "#b91c1c" }
+        ? { ...secondaryButtonStyle, color: "var(--mg-danger,#b91c1c)" }
         : tone === "primary"
-          ? { background: "var(--brand-color, #18181b)", color: "#fff", border: "none" }
+          ? { background: "var(--brand-color, #18181b)", color: "var(--brand-contrast,#fff)", border: "none" }
           : secondaryButtonStyle;
   return (
     <button
@@ -628,7 +628,7 @@ export function AddCard({
    * mounted, including somewhere the builder's <style> is not on the page.
    */
   void tone;
-  const toneStyle = { background: "rgba(21,21,21,.06)", color: "rgba(21,21,21,.64)" };
+  const toneStyle = { background: "color-mix(in srgb,var(--mg-ink,#151515) 6%,transparent)", color: "color-mix(in srgb,var(--mg-ink,#151515) 64%,transparent)" };
   return (
     <button
       type="button"

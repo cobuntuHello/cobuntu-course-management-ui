@@ -16,10 +16,12 @@
  */
 
 import { describe, it, expect } from "vitest";
+import { lightLook } from "@cobuntu/management-ui-shared";
 import { readFileSync } from "fs";
 import { join } from "path";
 
-const src = readFileSync(join(__dirname, "..", "components", "CourseBuilder.client.tsx"), "utf8");
+// Read as a light community sees it: the colours are names now, with these values as fallbacks (ENG-006).
+const src = lightLook(readFileSync(join(__dirname, "..", "components", "CourseBuilder.client.tsx"), "utf8"));
 
 describe("the lesson drag handle", () => {
   it("is 44px tall and 36px wide at every width", () => {

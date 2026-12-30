@@ -364,7 +364,7 @@ function QuestionRow({
           {correct !== 1 && (
             <span
               className="shrink-0 rounded-md px-2 py-0.5 text-[10px] font-semibold"
-              style={{ background: "#fdecec", color: "#b4383b" }}
+              style={{ background: "var(--mg-danger-wash,#fdecec)", color: "var(--mg-danger,#b4383b)" }}
             >
               {t("needsAnAnswer")}
             </span>
@@ -777,7 +777,7 @@ export function QuestionEditor({
           />
         </div>
 
-        {error && <p className="m-0 text-[12px]" style={{ color: "#b91c1c" }}>{error}</p>}
+        {error && <p className="m-0 text-[12px]" style={{ color: "var(--mg-danger,#b91c1c)" }}>{error}</p>}
         {busy && <Loader2 size={14} className="animate-spin text-zinc-400" aria-hidden="true" />}
       </div>
 

@@ -282,8 +282,8 @@ export function QuizPlayer({
               <span className="flex-1 min-w-0">{option.label}</span>
               {/* An icon as well as a colour: right and wrong must not be
                   carried by hue alone. */}
-              {isRight && <Check size={15} aria-hidden="true" style={{ color: "#18845c" }} />}
-              {isWrongPick && <X size={15} aria-hidden="true" style={{ color: "#b4383b" }} />}
+              {isRight && <Check size={15} aria-hidden="true" style={{ color: "var(--mg-ok,#18845c)" }} />}
+              {isWrongPick && <X size={15} aria-hidden="true" style={{ color: "var(--mg-danger,#b4383b)" }} />}
             </button>
           );
         })}
@@ -331,7 +331,7 @@ export function QuizPlayer({
         )}
       </div>
 
-      {error && <p className="text-xs mt-2 m-0" style={{ color: "#b91c1c" }}>{error}</p>}
+      {error && <p className="text-xs mt-2 m-0" style={{ color: "var(--mg-danger,#b91c1c)" }}>{error}</p>}
     </div>
   );
 }

@@ -291,7 +291,7 @@ export function AssignmentPlayer({
         )}
       </div>
       <p className={`m-0 text-[13px] ${muted}`}>{t("sendHint")}</p>
-      {error && <p className="m-0 text-[13px] font-medium" style={{ color: "#b42318" }} role="alert">{error}</p>}
+      {error && <p className="m-0 text-[13px] font-medium" style={{ color: "var(--mg-danger,#b42318)" }} role="alert">{error}</p>}
       <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2">
         <button
           type="button"
@@ -325,7 +325,7 @@ export function AssignmentPlayer({
       {sent ? (
         <>
           {sentCard}
-          {error && <p className="m-0 text-[13px] font-medium" style={{ color: "#b42318" }} role="alert">{error}</p>}
+          {error && <p className="m-0 text-[13px] font-medium" style={{ color: "var(--mg-danger,#b42318)" }} role="alert">{error}</p>}
         </>
       ) : (
         <ol className="m-0 flex list-none flex-col p-0">

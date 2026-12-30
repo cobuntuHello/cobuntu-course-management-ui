@@ -1,6 +1,6 @@
 {
   "name": "@cobuntu/course-management-ui",
-  "version": "0.18.2",
+  "version": "0.19.0",
   "private": true,
   "description": "Shared course (learning) authoring UI + API layer for Cobuntu apps. Mirrors @cobuntu/product-management-ui and @cobuntu/event-management-ui.",
   "main": "./src/index.ts",
@@ -32,7 +32,7 @@
     "tailwind-merge": ">=2"
   },
   "devDependencies": {
-    "@cobuntu/management-ui-shared": "github:cobuntuHello/cobuntu-management-ui-shared#6db909fadb21205814c6bc383adf08757fa07777",
+    "@cobuntu/management-ui-shared": "github:cobuntuHello/cobuntu-management-ui-shared#51720dff002d9e3d89ad3b174a1647a39e498594",
     "@cobuntu/product-management-ui": "github:cobuntuHello/cobuntu-product-management-ui",
     "@dnd-kit/core": "^6.1.0",
     "@dnd-kit/modifiers": "^9.0.0",

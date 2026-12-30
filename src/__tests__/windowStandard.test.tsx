@@ -6,13 +6,15 @@
  * Remove on the left (muted, red words) and Close on the right.
  */
 import { describe, it, expect } from "vitest";
+import { lightLook } from "@cobuntu/management-ui-shared";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const src = (p: string) => readFileSync(join(__dirname, "..", p), "utf8");
 const modal = src("components/BuilderModal.client.tsx");
 const sheet = src("components/ModalSheet.tsx");
-const builder = src("components/CourseBuilder.client.tsx");
+// Read as a light community sees it: the colours are names now, with these values as fallbacks (ENG-006).
+const builder = lightLook(src("components/CourseBuilder.client.tsx"));
 
 describe("the header", () => {
   it("puts the X in the header row, not floating over the corner", () => {
