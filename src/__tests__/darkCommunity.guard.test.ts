@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { NAMED_COLOURS, findFixedColours, findUnmarkedWindows } from "@cobuntu/management-ui-shared";
+import { BRAND_COLOURS, NAMED_COLOURS, findFixedColours, findUnmarkedWindows } from "@cobuntu/management-ui-shared";
 
 /*
  * [ENG-006] The syllabus editor was unreadable on a dark community: white
@@ -32,7 +32,7 @@ describe("[ENG-006] readable on a dark community", () => {
     const local = new Set(["--mg-surf", "--mg-raised", "--mg-raised-h", "--mg-sunk", "--mg-well", "--mg-hair"]);
     const problems = all.flatMap(({ file, source }) =>
       [...source.matchAll(/var\((--mg-[a-z0-9-]+)\s*([,)])/g)]
-        .filter((m) => !local.has(m[1]!) && (!(m[1]! in NAMED_COLOURS) || m[2] !== ","))
+        .filter((m) => !local.has(m[1]!) && (!(m[1]! in NAMED_COLOURS || m[1]! in BRAND_COLOURS) || m[2] !== ","))
         .map((m) => `${file}: ${m[0]}`),
     );
     expect([...new Set(problems)]).toEqual([]);
