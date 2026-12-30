@@ -97,8 +97,8 @@ export function BottomSheet({ open, onClose, ariaLabel, hideGrabber, panelClassN
       aria-modal="true"
       aria-label={ariaLabel}
     >
-      <div ref={scrimRef} className="absolute inset-0 bg-black/40" onClick={dismiss} />
-      <div
+      <div data-window-dim="" ref={scrimRef} className="absolute inset-0 bg-black/40" onClick={dismiss} />
+      <div data-window=""
         ref={panelRef}
         // Fully rounded on desktop (centered modal); on mobile it's a
         // bottom sheet flush to the viewport edge, so the bottom corners

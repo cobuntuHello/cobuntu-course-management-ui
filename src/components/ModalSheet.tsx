@@ -88,9 +88,9 @@ export function ModalSheet({
             aria-modal="true"
             aria-label={label ?? title}
         >
-            <div ref={scrimRef} className="absolute inset-0 bg-black/40" onClick={close} aria-hidden="true" />
+            <div data-window-dim="" ref={scrimRef} className="absolute inset-0 bg-black/40" onClick={close} aria-hidden="true" />
 
-            <div
+            <div data-window=""
                 ref={panelRef}
                 className={`relative w-full ${widthClass} max-h-[92vh] overflow-hidden rounded-t-2xl shadow-xl sm:rounded-[var(--card-radius,16px)]`}
                 style={{ background: "var(--bg-color)" }}

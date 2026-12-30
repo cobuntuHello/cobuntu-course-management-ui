@@ -36,7 +36,13 @@ describe("course builder windows, clean look (T-531)", () => {
     expect(winRules).not.toMatch(/\.text-\\?\[/);
   });
 
-  it("the destructive confirm is ink, like every other primary in the wizard", () => {
+  it("[ENG-007] the main button and what is picked wear the community's colour, by name", () => {
+    expect(builder).toMatch(/\.cb2-btn--primary\{background:var\(--mg-fill,/);
+    expect(builder).toMatch(/\.cb2-addcard--primary\{[^}]*background:var\(--mg-fill,/);
+    expect(builder).toMatch(/\.cb2-choice\[aria-checked=true\]\{border:2px solid var\(--mg-edge,/);
+  });
+
+  it("the destructive confirm is ink, never the community's colour: it is not the way forward", () => {
     expect(winRules).toMatch(/\.cb2-btn--danger[^}]*background:linear-gradient\(180deg,#2c2c31,#18181b\)/);
   });
 });
