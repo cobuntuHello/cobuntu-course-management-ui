@@ -4,11 +4,14 @@
  * matching the event and product description dialogs. Save still hands back
  * trimmed markdown, or null when nothing was written.
  */
-import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { describe, it, expect, vi, beforeAll } from "vitest";
+import { act, render, screen, fireEvent } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import enMessages from "./en.json";
+import { loadDescriptionEditor, rewriteDescription } from "@cobuntu/management-ui-shared/testing/descriptionEditor.ts";
 import { DescriptionEditor } from "../components/CourseBuilder.client";
+
+beforeAll(() => loadDescriptionEditor());
 
 function renderEditor(value: string | null = "Old notes") {
   const onSave = vi.fn();
@@ -33,12 +36,11 @@ describe("DescriptionEditor (course builder)", () => {
   });
 
   it("Save hands back trimmed markdown; an empty draft saves as null", () => {
-    const { onSave, container } = renderEditor();
-    const ta = container.querySelector("textarea") as HTMLTextAreaElement;
-    fireEvent.change(ta, { target: { value: "  New notes  " } });
+    const { onSave } = renderEditor();
+    act(() => { rewriteDescription("  New notes  "); });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(onSave).toHaveBeenLastCalledWith("New notes");
-    fireEvent.change(ta, { target: { value: "   " } });
+    act(() => { rewriteDescription("   "); });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(onSave).toHaveBeenLastCalledWith(null);
   });
